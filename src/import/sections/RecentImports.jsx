@@ -1,6 +1,28 @@
 import { Link } from 'react-router'
 
-export default function RecentImports({ recent = [] }) {
+export default function RecentImports({ recent = [],setRecentImports }) {
+  function handledelete(id) {
+    if (!id) return;
+
+    try {
+      const savedTransactions = JSON.parse(localStorage.getItem('transactions') || '{}');
+      if (Array.isArray(savedTransactions)) {
+        localStorage.setItem(
+          'transactions',
+          JSON.stringify(savedTransactions.filter((transaction) => transaction.fileId !== id)),
+        );
+      } else if (savedTransactions && typeof savedTransactions === 'object') {
+        delete savedTransactions[id];
+        localStorage.setItem('transactions', JSON.stringify(savedTransactions));
+      }
+    } catch (error) {
+      console.error('Could not remove transactions for this import:', error);
+    }
+
+    setRecentImports((currentImports) => currentImports.filter(
+      (item) => item.id !== id && item.fileId !== id,
+    ));
+  }
   return (
     <section className="connected-accounts border-t border-line pt-8" aria-labelledby="accounts-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -10,7 +32,6 @@ export default function RecentImports({ recent = [] }) {
         </div>
         <span className="quiet-label">{recent.length ? `${recent.length} IMPORT${recent.length === 1 ? '' : 'S'}` : 'IMPORT HISTORY'}</span>
       </div>
-
       {recent.length > 0 ? (
         <div className="mt-5">
           {recent.map((item, index) => (
@@ -19,9 +40,20 @@ export default function RecentImports({ recent = [] }) {
               key={item.id ?? `${item.filename}-${index}`}
             >
               <div className="flex min-w-0 items-center gap-4">
-                <span className="bank-mark grid size-11 shrink-0 place-items-center rounded-full" aria-hidden="true">
-                  {item.account?.charAt(0) || '↑'}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => handledelete(item.id)}
+                  aria-label={`Remove ${item.filename || 'statement'} from recent imports`}
+                  title="Remove import"
+                  className="group bank-mark grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-transparent transition-colors duration-200 hover:border-[#ead4cf] hover:bg-[#f3e8e5] hover:text-[#995c53] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b88b61]"
+                >
+                  <span className="group-hover:hidden" aria-hidden="true">
+                    {item.account?.charAt(0) || '↑'}
+                  </span>
+                  <span className="hidden select-none group-hover:block" aria-hidden="true">
+                    ×
+                  </span>
+                </button>
                 <div className="min-w-0">
                   <h3 className="truncate font-medium">{item.filename || 'Imported statement'}</h3>
                   <p className="mt-1 text-sm text-muted">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './ReviewTransactions.css'
 const defaultSummary = {
   alreadyInJournal: '—',
@@ -8,6 +8,14 @@ const defaultSummary = {
   readyToAdd: '—',
   needsAttention: '—',
 }
+
+
+//rn create an id 
+// give id to files 
+// content of files will be inside that id 
+// when delete the file entire thing in it is deleted too
+
+
 function calculateIncomeExpenseTotals(transactions) {
   return transactions.reduce(
     (totals, transaction) => {
@@ -23,8 +31,45 @@ function calculateIncomeExpenseTotals(transactions) {
 function formatRupees(amount) {
   return `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
+
+function getTransactionDirection(transaction) {
+  const savedDirection = String(transaction.direction || transaction.type || '').toLowerCase();
+  if (['income', 'received', 'credit', 'in'].includes(savedDirection)) return 'income';
+  if (['expense', 'paid', 'debit', 'out'].includes(savedDirection)) return 'expense';
+
+  const firstWord = transaction.description?.trim().split(/\s+/)[0]?.toLowerCase();
+  if (firstWord === 'received') return 'income';
+  if (firstWord === 'paid') return 'expense';
+  return Number(String(transaction.amount ?? 0).replace(/[₹,\s]/g, '')) < 0 ? 'expense' : 'income';
+}
+
+function getTransactionKey(transaction) {
+  const date = String(transaction.date || '').trim().toLowerCase().replace(/,/g, '');
+  const description = String(transaction.description || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const amount = Math.abs(Number(String(transaction.amount ?? 0).replace(/[₹,\s]/g, '')) || 0);
+  return JSON.stringify([date, description, amount, getTransactionDirection(transaction)]);
+}
+
+function readSavedTransactions() {
+  try {
+    const savedTransactions = JSON.parse(localStorage.getItem('transactions') || '{}');
+    if (Array.isArray(savedTransactions)) {
+      return savedTransactions.reduce((files, transaction) => {
+        const transactionFileId = transaction.fileId || 'legacy';
+        if (!files[transactionFileId]) files[transactionFileId] = [];
+        files[transactionFileId].push(transaction);
+        return files;
+      }, {});
+    }
+    return savedTransactions && typeof savedTransactions === 'object' ? savedTransactions : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function ReviewTransactions({
   transactions = [],
+  fileId,
   fileName = 'Statement.pdf',
   fileSize = 'PDF statement',
   account = 'Select account',
@@ -39,34 +84,78 @@ export default function ReviewTransactions({
   useEffect(() => {
     setAll(transactions);
   }, [transactions]);
-  const start = all[0].date;
-  const end = all[all.length - 1].date;
-  const period = start - end;
-  console.log(period)
+  const [selection, setselection] = useState("All");
+  const [journalTransactions, setJournalTransactions] = useState(readSavedTransactions);
+  const [alreadyInJournal, setAlreadyInJournal] = useState([]);
+  const allTransactions = useMemo(
+    () => Object.entries(all).flatMap(([transactionFileId, fileTransactions]) =>
+      fileTransactions.map((transaction) => ({ ...transaction, fileId: transactionFileId })),
+    ),
+    [all],
+  );
+  const savedTransactionList = useMemo(
+    () => Object.values(journalTransactions).flatMap((fileTransactions) =>
+      Array.isArray(fileTransactions) ? fileTransactions : [],
+    ),
+    [journalTransactions],
+  );
+  const period = allTransactions.length
+    ? `${allTransactions[0].date} – ${allTransactions[allTransactions.length - 1].date}`
+    : 'No transaction dates found';
+  useEffect(() => {
+    const journalKeys = new Set(savedTransactionList.map(getTransactionKey));
+    setAlreadyInJournal(allTransactions.filter((transaction) => journalKeys.has(getTransactionKey(transaction))));
+  }, [allTransactions, savedTransactionList]);
+
+  const alreadyInJournalKeys = new Set(alreadyInJournal.map(getTransactionKey));
+
+  
+  const visibleTransactions = selection === 'injournal'
+    ? allTransactions.filter((transaction) => alreadyInJournalKeys.has(getTransactionKey(transaction)))
+    : selection === 'na'
+      ? allTransactions.filter((transaction) => transaction.status === 'na')
+      : allTransactions;
+  
+  const readyTransactions = allTransactions.filter((transaction) =>
+    transaction.included !== false && !alreadyInJournalKeys.has(getTransactionKey(transaction)),
+  );
+
+  
   function toggleTransaction(id, checked) {
-    setAll((currentTransactions) => currentTransactions.map((transaction) =>
-      transaction.id === id ? { ...transaction, included: checked } : transaction,
+    setAll((currentTransactions) => Object.fromEntries(
+      Object.entries(currentTransactions).map(([transactionFileId, fileTransactions]) => [
+        transactionFileId,
+        fileTransactions.map((transaction) =>
+          transaction.id === id ? { ...transaction, included: checked } : transaction,
+        ),
+      ]),
     ));
   }
 
-  const totals = calculateIncomeExpenseTotals(
-      all.filter(transaction => transaction.included !== false)
-  );
+  
+  const totals = calculateIncomeExpenseTotals(readyTransactions);
   const summaryValues = {
     ...defaultSummary,
     ...summary,
-    readyToAdd: all.filter((transaction) => transaction.included !== false).length,
+    alreadyInJournal: alreadyInJournal.length,
+    readyToAdd: readyTransactions.length,
     moneyOut: formatRupees(totals.expense),
     moneyIn: formatRupees(totals.income),
   };
- 
   function addimport() {
+    const finalizedTransactions = {
+      ...journalTransactions,
+      [fileId]: readyTransactions.map((transaction) => ({ ...transaction, fileId })),
+    };
+    localStorage.setItem('transactions', JSON.stringify(finalizedTransactions));
+    setJournalTransactions(finalizedTransactions);
     const dc = {
+      id: fileId,
+      fileId,
       filename: fileName,
       account: account,
       period: period,
       filesize: fileSize,
-      id: crypto.randomUUID(),
     };
     setRecentImports(prev => [...prev, dc]);
     onClose?.();
@@ -84,7 +173,7 @@ export default function ReviewTransactions({
           <div className="review-page-heading">
             <div>
               <div className="review-kicker">STEP 02 · CHECK THE DETAILS</div>
-              <h1 id="review-heading">{transactions.length} transactions found</h1>
+              <h1 id="review-heading">{allTransactions.length} transactions found</h1>
               <p>Review before anything is added to your Journal.</p>
             </div>
             <div className="review-progress" aria-label="Import progress">
@@ -126,16 +215,20 @@ export default function ReviewTransactions({
               </section>
               <div className="review-table-toolbar">
                 <div className="review-tabs" role="tablist" aria-label="Transaction review filters">
-                  <button className="active" type="button" role="tab" aria-selected="true">All {transactions.length}</button>
-                  <button type="button" role="tab">Needs attention {summaryValues.needsAttention}</button>
-                  <button type="button" role="tab">Already in Journal {summaryValues.alreadyInJournal}</button>
+                  <button onClick={() => setselection('All')} className={selection === 'All' ? 'active' : ''} type="button" role="tab" aria-selected={selection === 'All'}>All {allTransactions.length}</button>
+                  <button onClick={() => setselection('na')} className={selection === 'na' ? 'active' : ''} type="button" role="tab" aria-selected={selection === 'na'}>Needs attention {allTransactions.filter((transaction) => transaction.status === 'na').length}</button>
+                  <button onClick={() => setselection('injournal')} className={selection === 'injournal' ? 'active' : ''} type="button" role="tab" aria-selected={selection === 'injournal'}>Already in Journal {alreadyInJournal.length}</button>
                 </div>
               </div>
               <div className="review-table-scroll">
                 <table className="review-table">
                   <thead><tr><th aria-label="Include"/><th>DATE</th><th>DESCRIPTION</th><th>CATEGORY</th><th>AMOUNT</th></tr></thead>
                   <tbody>
-                    {all.map((transaction, index) => {
+                    {visibleTransactions.length === 0 && (
+                      <tr><td className="review-empty-state" colSpan="5">No transactions in this list.</td></tr>
+                    )}
+                    {visibleTransactions.map((transaction, index) => {
+                      const isDuplicate = alreadyInJournalKeys.has(getTransactionKey(transaction));
                       const firstWord = transaction.description?.trim().split(/\s+/)[0]?.toLowerCase();
                       const inferredCategory = firstWord === 'paid'
                         ? 'Expense'
@@ -147,13 +240,17 @@ export default function ReviewTransactions({
                           <td>
                             <input
                               type="checkbox"
-                              checked={transaction.included !== false}
+                              checked={transaction.included !== false && !isDuplicate}
+                              disabled={isDuplicate}
                               onChange={(event) => toggleTransaction(transaction.id, event.target.checked)}
                               aria-label={`Include ${transaction.description}`}
                             />
                           </td>
                         <td className="review-date">{transaction.date}</td>
-                        <td className="review-description">{transaction.description}</td>
+                        <td className="review-description">
+                          {transaction.description}
+                          {isDuplicate && <span className="review-duplicate-label">Already in Journal · skipped</span>}
+                        </td>
                         <td><select className="review-category" defaultValue={inferredCategory}><option value="">Choose…</option><option>Expense</option><option>Income</option><option>Food</option><option>Home</option><option>Travel</option><option>Other</option></select></td>
                         <td className="review-amount">₹{transaction.amount}</td>
                       </tr>
@@ -167,7 +264,7 @@ export default function ReviewTransactions({
               <div className="review-summary-kicker">READY TO ADD</div>
               <div className="review-ready-count"><strong>{summaryValues.readyToAdd}</strong><span>transactions</span></div>
               <dl>
-                <div><dt>Found in file</dt><dd>{transactions.length}</dd></div>
+                <div><dt>Found in file</dt><dd>{allTransactions.length}</dd></div>
                 <div><dt>Already in Journal</dt><dd>{summaryValues.alreadyInJournal}</dd></div>
                 <div><dt>Money out</dt><dd>{summaryValues.moneyOut}</dd></div>
                 <div><dt>Money in</dt><dd>{summaryValues.moneyIn}</dd></div>

@@ -104,9 +104,11 @@
 .review-table th:nth-child(4),.review-table td:nth-child(4) { width: 118px; }
 .review-table th:last-child,.review-table td:last-child { width: 85px; padding-right: 7px; text-align: right; }
 .review-table td { height: 40px; border-top: 1px solid #ebe9e1; color: #33445a; font-size: 11px; }
+.review-table .review-empty-state { height: 72px; color: var(--review-muted); text-align: center; }
 .review-table input[type="checkbox"] { width: 13px; height: 13px; margin: 0; accent-color: var(--color-forest); vertical-align: middle; }
 .review-date { white-space: nowrap; }
 .review-description { overflow: hidden; color: #27313e !important; text-overflow: ellipsis; white-space: nowrap; }
+.review-duplicate-label { display: block; margin-top: 2px; color: #9a6b2e; font-size: 9px; font-weight: 400; line-height: 1.2; }
 .review-category { width: 100%; max-width: 112px; padding: 5px 6px; border: 1px solid #e5e3dc; border-radius: 2px; background: transparent; color: #3d5269; font: inherit; font-size: 10px; }
 .review-amount { color: #2a3d53 !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .review-row-meta { display: none; }

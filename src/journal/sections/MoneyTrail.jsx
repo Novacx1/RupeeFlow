@@ -1,5 +1,32 @@
 export default function MoneyTrail() {
-  return (
+  let transactions = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem('transactions') || '[]');
+    transactions = Array.isArray(saved)
+      ? saved
+      : Object.entries(saved || {}).flatMap(([fileId, fileTransactions]) =>
+          Array.isArray(fileTransactions)
+            ? fileTransactions.map((transaction) => ({ ...transaction, fileId }))
+            : [],
+        );
+  } catch {
+    transactions = [];
+  }
+  console.log(transactions)
+  const finalizedtransaction = transactions.reduce((group, item) => {
+    const date = item.date;
+    if (!group[date])
+    {
+      group[date] = [];
+    }
+    group[date].push(item);
+    return group;
+  }, {})
+  function handledelete(id)
+  {
+    
+  }
+  return(
     <section className="journal-activity" aria-label="Transaction journal">
       <form className="entry-form" aria-label="Add a transaction">
         <label className="amount-field"><span>₹</span><input aria-label="Amount" placeholder="Amount" inputMode="decimal" /></label>
@@ -19,28 +46,23 @@ export default function MoneyTrail() {
           <button className="filter-chip" type="button">Other</button>
         </div>
       </div>
-
       <div className="transaction-list">
-        <section className="transaction-day" aria-label="Transactions for today">
-          <div className="day-heading"><span>Today · Sat 28 Nov</span><span>₹1,240</span></div>
-          <article className="journal-row"><span className="transaction-dot food-dot"/><h3>Groceries</h3><span className="row-category">Food</span><strong>₹860</strong></article>
-          <article className="journal-row"><span className="transaction-dot food-dot"/><h3>Coffee</h3><span className="row-category">Food</span><strong>₹180</strong></article>
-          <article className="journal-row"><span className="transaction-dot travel-dot"/><h3>Auto ride</h3><span className="row-category">Travel</span><strong>₹200</strong></article>
-        </section>
-        <section className="transaction-day" aria-label="Transactions for yesterday">
-          <div className="day-heading"><span>Yesterday · Fri 27 Nov</span><span>₹13,800</span></div>
-          <article className="journal-row"><span className="transaction-dot travel-dot"/><h3>Flight tickets</h3><span className="row-category">Travel</span><strong>₹12,450</strong></article>
-          <article className="journal-row"><span className="transaction-dot food-dot"/><h3>Dinner out</h3><span className="row-category">Food</span><strong>₹1,350</strong></article>
-        </section>
-        <section className="transaction-day" aria-label="Transactions for Thursday">
-          <div className="day-heading"><span>Thu 26 Nov</span><span>₹2,820</span></div>
-          <article className="journal-row"><span className="transaction-dot home-dot"/><h3>Electricity bill</h3><span className="row-category">Home</span><strong>₹2,180</strong></article>
-          <article className="journal-row"><span className="transaction-dot other-dot"/><h3>Pharmacy</h3><span className="row-category">Other</span><strong>₹640</strong></article>
-        </section>
-        <section className="transaction-day" aria-label="Transactions for Wednesday">
-          <div className="day-heading"><span>Wed 25 Nov</span><span>₹460</span></div>
-          <article className="journal-row"><span className="transaction-dot food-dot"/><h3>Lunch</h3><span className="row-category">Food</span><strong>₹460</strong></article>
-        </section>
+        {Object.entries(finalizedtransaction).map(([date, items]) => (
+          <section className="transaction-day" key={date}>
+            <div className="day-heading">
+              <span>{date}</span>
+              <span>₹{items.reduce((sum, item) => sum + Number(item.amount), 0)}</span>
+            </div>
+            {items.map((item) => (
+              <article className="journal-row" key={item.id}>
+                <span className="transaction-dot food-dot" />
+                <h3>{item.description}</h3>
+                <span className="row-category">{item.category}</span>
+                <strong>₹{item.amount}</strong>
+              </article>
+            ))}
+          </section>
+        ))}
       </div>
     </section>
   )

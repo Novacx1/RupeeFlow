@@ -20,7 +20,8 @@ export default function ImportPage() {
           <StatementUpload setrecenentupload={setRecentImports}/>
           <ImportSteps />
         </section>
-        <RecentImports recent={recentimports} />
+        <RecentImports recent={recentimports}
+        setRecentImports={setRecentImports} />
       </main>
       <PageFooter />
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import ReviewTransactions from './ReviewTransactions';
@@ -46,18 +46,10 @@ function playImportWhoosh() {
   }
 }
 export default function StatementUpload({ setrecenentupload}) {  
-  const [transactions, setTransactions] = useState(() =>
-    JSON.parse(localStorage.getItem('transactions') || '[]'),
-  );
+  const [transactions, setTransactions] = useState({});
   const [showReview, setShowReview] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isReading, setIsReading] = useState(false);
-  
-  
-  useEffect(() => {
-    localStorage.setItem('transactions', JSON.stringify(transactions));
-  }, [transactions]);
-
   
   async function readStatement(file, { keepReviewOpen = false } = {}) {
     if (!file) return;
@@ -69,6 +61,7 @@ export default function StatementUpload({ setrecenentupload}) {
     if (!keepReviewOpen) setShowReview(false);
     try {
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const fileId = crypto.randomUUID();
       const parsedTransactions = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
@@ -86,12 +79,13 @@ export default function StatementUpload({ setrecenentupload}) {
               time: items[index + 1],
               description: items[index + 2],
               amount: null,
+              direction: items[index + 2]?.trim().toLowerCase().startsWith('received') ? 'income' : 'expense',
               included: true,
               status:"active"
             };
           } else if (current && amountRegex.test(text)) {
             current.amount = Number(text.replace(/[₹,]/g, ''));
-            if (!parsedTransactions.date || !parsedTransactions.datetime || !parsedTransactions.description || !parsedTransactions.amount)
+            if (!current.date || !current.description || current.amount === null)
               current.status = "na";//need attention
             //now checking if already in the journal
             parsedTransactions.push(current);
@@ -99,8 +93,8 @@ export default function StatementUpload({ setrecenentupload}) {
           }
         }
       }
-        setTransactions(parsedTransactions);
-      setSelectedFile({ name: file.name, size: file.size, pages: pdf.numPages });
+      setTransactions({ [fileId]: parsedTransactions });
+      setSelectedFile({ id: fileId, name: file.name, size: file.size, pages: pdf.numPages });
       setShowReview(true);
     
     } catch (error) {
@@ -158,10 +152,11 @@ export default function StatementUpload({ setrecenentupload}) {
           transactions={transactions}
           fileName={selectedFile.name}
           fileSize={`${(selectedFile.size / 1024).toFixed(0)} KB · ${selectedFile.pages} pages`}
-          summary={{ readyToAdd: transactions.length }}
+          summary={{ readyToAdd: Object.values(transactions).flat().length }}
           onClose={() => setShowReview(false)}
           onReplaceFile={(file) => readStatement(file, { keepReviewOpen: true })}
           isReading={isReading}
+          fileId={selectedFile.id}
           setRecentImports={setrecenentupload}
         />
       )}
