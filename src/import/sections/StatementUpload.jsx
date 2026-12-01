@@ -45,24 +45,26 @@ function playImportWhoosh() {
     // Keep file reading functional when audio is unavailable or blocked.
   }
 }
-export default function StatementUpload({ setrecenentupload}) {  
+export default function StatementUpload({setrecenentupload}) {  
   const [transactions, setTransactions] = useState({});
   const [showReview, setShowReview] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isReading, setIsReading] = useState(false);
-  
-  async function readStatement(file, { keepReviewOpen = false } = {}) {
+ 
+ //here the func handling upload  
+async function readStatement(file, {keepReviewOpen = false } = {}) {
     if (!file) return;
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       return;
     }
+    const fileId = crypto.randomUUID();
     setIsReading(true);
     playImportWhoosh();
     if (!keepReviewOpen) setShowReview(false);
     try {
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-      const fileId = crypto.randomUUID();
-      const parsedTransactions = [];
+      const parsedTransactions = {};
+      parsedTransactions[fileId] = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
@@ -88,15 +90,14 @@ export default function StatementUpload({ setrecenentupload}) {
             if (!current.date || !current.description || current.amount === null)
               current.status = "na";//need attention
             //now checking if already in the journal
-            parsedTransactions.push(current);
+            parsedTransactions[fileId].push(current);
             current = null;
           }
         }
       }
-      setTransactions({ [fileId]: parsedTransactions });
+      setTransactions(parsedTransactions);
       setSelectedFile({ id: fileId, name: file.name, size: file.size, pages: pdf.numPages });
       setShowReview(true);
-    
     } catch (error) {
       console.error('PDF extraction failed:', error);
     } finally {
@@ -152,11 +153,11 @@ export default function StatementUpload({ setrecenentupload}) {
           transactions={transactions}
           fileName={selectedFile.name}
           fileSize={`${(selectedFile.size / 1024).toFixed(0)} KB · ${selectedFile.pages} pages`}
-          summary={{ readyToAdd: Object.values(transactions).flat().length }}
+          fileId={selectedFile.id}
+          summary={{ readyToAdd: transactions[selectedFile.id]?.length ?? 0 }}
           onClose={() => setShowReview(false)}
           onReplaceFile={(file) => readStatement(file, { keepReviewOpen: true })}
           isReading={isReading}
-          fileId={selectedFile.id}
           setRecentImports={setrecenentupload}
         />
       )}

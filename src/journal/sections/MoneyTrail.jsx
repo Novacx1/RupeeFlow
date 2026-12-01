@@ -4,9 +4,9 @@ export default function MoneyTrail() {
     const saved = JSON.parse(localStorage.getItem('transactions') || '[]');
     transactions = Array.isArray(saved)
       ? saved
-      : Object.entries(saved || {}).flatMap(([fileId, fileTransactions]) =>
+      : Object.values(saved || {}).flatMap((fileTransactions) =>
           Array.isArray(fileTransactions)
-            ? fileTransactions.map((transaction) => ({ ...transaction, fileId }))
+            ? fileTransactions.map(({ fileId, ...transaction }) => transaction)
             : [],
         );
   } catch {

@@ -1,27 +1,19 @@
+import { translate } from 'pdf-lib';
+import { useEffect } from 'react';
 import { Link } from 'react-router'
 
-export default function RecentImports({ recent = [],setRecentImports }) {
-  function handledelete(id) {
-    if (!id) return;
-
-    try {
-      const savedTransactions = JSON.parse(localStorage.getItem('transactions') || '{}');
-      if (Array.isArray(savedTransactions)) {
-        localStorage.setItem(
-          'transactions',
-          JSON.stringify(savedTransactions.filter((transaction) => transaction.fileId !== id)),
-        );
-      } else if (savedTransactions && typeof savedTransactions === 'object') {
-        delete savedTransactions[id];
-        localStorage.setItem('transactions', JSON.stringify(savedTransactions));
-      }
-    } catch (error) {
-      console.error('Could not remove transactions for this import:', error);
-    }
-
-    setRecentImports((currentImports) => currentImports.filter(
-      (item) => item.id !== id && item.fileId !== id,
-    ));
+export default function RecentImports({ recent = [], setRecentImports }) {
+  function handledelete(fileId) {
+    const savedTransactions = JSON.parse(
+       localStorage.getItem("transactions") || "[]"
+    );
+   const remainingTransactions= savedTransactions.filter((transaction)=>transaction.fileId
+      !== fileId)
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify(remainingTransactions)
+    );
+    setRecentImports((currentImports) => currentImports.filter((item) => item.id !== fileId));
   }
   return (
     <section className="connected-accounts border-t border-line pt-8" aria-labelledby="accounts-heading">
