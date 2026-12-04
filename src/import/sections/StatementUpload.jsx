@@ -5,7 +5,82 @@ import ReviewTransactions from './ReviewTransactions';
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 const dateRegex = /^\d{2} [A-Za-z]{3}, \d{4}$/;
 const amountRegex = /^₹[\d,]+(?:\.\d{2})?$/;
+import Papa from 'papaparse';
 
+const HEADER_ALIASES = {
+  date: ['date', 'transaction date', 'txn date', 'value date', 'posting date'],
+  description: ['description', 'narration', 'details', 'particulars', 'remarks', 'merchant', 'payee'],
+  debit: ['debit', 'withdrawal', 'withdrawal amt', 'withdrawal amount', 'paid out', 'money out', 'dr'],
+  credit: ['credit', 'deposit', 'deposit amt', 'deposit amount', 'paid in', 'money in', 'cr'],
+  amount: ['amount', 'transaction amount', 'txn amount'],
+  type: ['type', 'transaction type', 'dr/cr', 'credit/debit'],
+};
+
+function cleanHeader(value) {
+  return String(value || '').toLowerCase().replace(/[().]/g, '').replace(/[^a-z0-9/]+/g, ' ').trim();
+}
+
+function findColumn(headers, kind) {
+  const normalized = headers.map((header) => ({ header, name: cleanHeader(header) }));
+  const aliases = HEADER_ALIASES[kind];
+  const exact = normalized.find(({ name }) => aliases.includes(name));
+  if (exact) return exact.header;
+  return normalized.find(({ name }) => aliases.some((alias) => name.includes(alias)))?.header || '';
+}
+
+function parseAmount(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const text = String(value).trim();
+  const negative = /^\(.*\)$/.test(text) || text.startsWith('-');
+  const numeric = Number(text.replace(/[₹,$\s()]/g, '').replace(/,/g, ''));
+  if (!Number.isFinite(numeric)) return null;
+  return negative ? -Math.abs(numeric) : numeric;
+}
+
+function normalizeCsvDate(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return `${iso[3].padStart(2, '0')} ${new Date(Number(iso[1]), Number(iso[2]) - 1).toLocaleString('en-US', { month: 'short' })}, ${iso[1]}`;
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(parsed).replace(/ /, ' ');
+}
+
+function mapCsvRows(rows, headers) {
+  const columns = Object.fromEntries(Object.keys(HEADER_ALIASES).map((key) => [key, findColumn(headers, key)]));
+  if (!columns.date || !columns.description || (!columns.amount && !columns.debit && !columns.credit)) {
+    throw new Error('Could not identify the date, description, and amount columns. Check that your CSV has transaction details and debit/credit or amount columns.');
+  }
+
+  return rows.map((row) => {
+    const debit = parseAmount(columns.debit ? row[columns.debit] : null);
+    const credit = parseAmount(columns.credit ? row[columns.credit] : null);
+    const rawAmount = parseAmount(columns.amount ? row[columns.amount] : null);
+    const type = String(columns.type ? row[columns.type] : '').toLowerCase();
+    const isCredit = credit != null && credit !== 0
+      ? true
+      : debit != null && debit !== 0
+        ? false
+        : debit == null && credit == null && (type.includes('credit') || rawAmount > 0);
+    const amount = credit != null || debit != null
+      ? Math.abs(isCredit ? (credit || 0) : (debit || credit || 0))
+      : Math.abs(rawAmount || 0);
+    const date = normalizeCsvDate(row[columns.date]);
+    const description = String(row[columns.description] ?? '').trim();
+    const complete = Boolean(date && description && amount > 0);
+    return {
+      id: crypto.randomUUID(),
+      date,
+      time: null,
+      description,
+      amount,
+      direction: isCredit ? 'income' : 'expense',
+      included: true,
+      status: complete ? 'active' : 'na',
+    };
+  });
+}
 
 //this is for the whoosh sound effect generated
 function playImportWhoosh() {
@@ -17,7 +92,6 @@ function playImportWhoosh() {
     const duration = 0.38;
     const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate);
     const samples = buffer.getChannelData(0);
-
     for (let index = 0; index < samples.length; index += 1) {
       samples[index] = Math.random() * 2 - 1;
     }
@@ -50,6 +124,7 @@ export default function StatementUpload({setrecenentupload}) {
   const [showReview, setShowReview] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isReading, setIsReading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
  
  //here the func handling upload  
 async function readStatement(file, {keepReviewOpen = false } = {}) {
@@ -88,8 +163,7 @@ async function readStatement(file, {keepReviewOpen = false } = {}) {
           } else if (current && amountRegex.test(text)) {
             current.amount = Number(text.replace(/[₹,]/g, ''));
             if (!current.date || !current.description || current.amount === null)
-              current.status = "na";//need attention
-            //now checking if already in the journal
+              current.status = "na";
             parsedTransactions[fileId].push(current);
             current = null;
           }
@@ -103,16 +177,74 @@ async function readStatement(file, {keepReviewOpen = false } = {}) {
     } finally {
       setIsReading(false);
     }
+}
+async function readCSVStatement(file, { keepReviewOpen = false } = {}) {
+  if (!file) return;
+
+  const fileId = crypto.randomUUID();
+  setUploadError('');
+
+  setIsReading(true);
+  playImportWhoosh();
+
+  if (!keepReviewOpen) setShowReview(false);
+
+  try {
+    const results = await new Promise((resolve, reject) => {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        dynamicTyping: false,
+        complete: resolve,
+        error: reject
+      });
+    });
+    if (results.errors?.length) {
+      throw new Error(`Could not read this CSV: ${results.errors[0].message}`);
+    }
+    const headers = results.meta?.fields || [];
+    const rows = (results.data || []).filter((row) => Object.values(row).some((value) => String(value ?? '').trim()));
+    if (!rows.length) throw new Error('This CSV has no transaction rows.');
+    const parsedTransactions = {};
+    parsedTransactions[fileId] = mapCsvRows(rows, headers);
+    setTransactions(parsedTransactions);
+    setSelectedFile({
+      id: fileId,
+      name: file.name,
+      size: file.size,
+      pages: null
+    });
+    setShowReview(true);
+
+  } catch (error) {
+    console.error('CSV extraction failed:', error);
+    setUploadError(error.message || 'Could not read this CSV statement.');
+  } finally {
+    setIsReading(false);
   }
-  function handleDrop(event) {
-    event.preventDefault();
-    readStatement(event.dataTransfer.files?.[0]);
+}
+function handleFileUpload(file) {
+  if (!file) return;
+  const extension = file.name.split('.').pop().toLowerCase();
+  if (extension === 'pdf') {
+    readStatement(file);
+  } 
+  else if (extension === 'csv') {
+    readCSVStatement(file);
+  } 
+  else {
+    console.error('Unsupported file format');
   }
-  function handleFileChange(event) {
-    readStatement(event.target.files?.[0]);
-    // Allow selecting the same statement again after closing the review.
-    event.target.value = '';
-  }
+}
+function handleDrop(event) {
+  event.preventDefault();
+  handleFileUpload(event.dataTransfer.files?.[0]);
+}
+function handleFileChange(event) {
+  handleFileUpload(event.target.files?.[0]);
+  // Allow selecting the same file again
+  event.target.value = '';
+}
   return (
     <>
       <section className="import-main" aria-labelledby="statement-upload-heading">
@@ -147,6 +279,7 @@ async function readStatement(file, {keepReviewOpen = false } = {}) {
           <span><i /> ENCRYPTED IN TRANSIT</span>
           <span>YOUR FILE IS NEVER SOLD OR SHARED</span>
         </div>
+        {uploadError && <p className="mt-4 text-sm text-[#995c53]" role="alert">{uploadError}</p>}
       </section>
       {showReview && selectedFile && (
         <ReviewTransactions

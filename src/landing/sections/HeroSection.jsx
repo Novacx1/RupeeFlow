@@ -1,5 +1,3 @@
-import { Link } from 'react-router'
-
 function Arrow({ diagonal = false }) {
   return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>
 }
@@ -10,7 +8,7 @@ export default function HeroSection() {
         <div className="eyebrow"><span className="live-dot" /> A calmer way to keep track</div>
         <h1>Your money,<br /><em>in perspective.</em></h1>
         <p className="intro-text">A little more clarity in your everyday. See where your money goes, find the patterns, and feel more at home with it all.</p>
-        <div className="intro-actions"><Link className="button button-dark" to="/journal">Let's get started <Arrow /></Link><a className="text-link" href="#import">See how it works <Arrow diagonal /></a></div>
+        <div className="intro-actions"><a className="button button-dark" href="/login">Let's get started <Arrow /></a><a className="text-link" href="#import">See how it works <Arrow diagonal /></a></div>
         <p className="privacy-note"><span>✳</span> Your data stays yours. Always.</p>
       </div>
       <div className="hero-art" aria-label="Preview of your monthly spending">

@@ -106,6 +106,8 @@ export default function ReviewTransactions({
     setAll(transactions[fileId] || []);
   }, [transactions, fileId]);
   const [selection, setselection] = useState("All");
+  const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "" : account);
+  const [customAccount, setCustomAccount] = useState("");
   const [journalTransactions, setJournalTransactions] = useState(
     readSavedTransactions,
   );
@@ -139,6 +141,7 @@ export default function ReviewTransactions({
       transaction.included !== false &&
       !alreadyInJournalKeys.has(getTransactionKey(transaction)),
   );
+  const resolvedAccount = selectedAccount === "Other" ? customAccount.trim() : selectedAccount;
 
   function toggleTransaction(id, checked) {
     setAll((currentTransactions) =>
@@ -160,9 +163,11 @@ export default function ReviewTransactions({
     moneyIn: formatRupees(totals.income),
   };
   function addimport() {
+    if (!resolvedAccount) return;
     const fileTransactions = readyTransactions.map((transaction) => ({
       ...transaction,
       fileId,
+      account: resolvedAccount,
     })); 
     const finalizedTransactions = [
       ...journalTransactions,
@@ -176,7 +181,7 @@ export default function ReviewTransactions({
       id: fileId,
       fileId,
       filename: fileName,
-      account,
+      account: resolvedAccount,
       period,
       filesize: fileSize,
     };
@@ -265,9 +270,11 @@ export default function ReviewTransactions({
                 <div className="statement-meta-grid">
                   <label>
                     <span>ACCOUNT</span>
-                    <select defaultValue={account}>
-                      <option>{account}</option>
+                    <select value={selectedAccount} onChange={(event) => setSelectedAccount(event.target.value)} required>
+                      <option value="">Choose account…</option>
+                      {["HDFC Savings", "SBI Savings", "ICICI Savings", "Axis Bank", "UPI", "Other"].map((name) => <option key={name}>{name}</option>)}
                     </select>
+                    {selectedAccount === "Other" && <input className="review-account-custom" value={customAccount} onChange={(event) => setCustomAccount(event.target.value)} placeholder="Enter account name" aria-label="Account name" />}
                   </label>
                   <div>
                     <span>PERIOD</span>
@@ -440,6 +447,7 @@ export default function ReviewTransactions({
                 className="review-primary-button"
                 onClick={addimport}
                 type="button"
+                disabled={!resolvedAccount}
               >
                 Add {summaryValues.readyToAdd} to Journal <span>→</span>
               </button>
@@ -467,6 +475,7 @@ export default function ReviewTransactions({
               className="review-primary-button"
               onClick={addimport}
               type="button"
+              disabled={!resolvedAccount}
             >
               Add to Journal →
             </button>
