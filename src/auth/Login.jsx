@@ -24,6 +24,9 @@ const navigate = useNavigate()
     )
     return () => subscription.unsubscribe()
   }, [])
+  useEffect(() => {
+    session ? navigate('/journal', { replace: true }) : "";
+  },[session,navigate])
   const handlelogin = async (e) => {
     const { data, error } =await supabase.auth.signInWithPassword({
       email,password

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ResponsiveContainer,
   Scatter,
@@ -8,6 +8,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts'
+import WeeklyNotePreview from './WeeklyNotePreview.jsx'
 
 const formatRupees = (amount) => `₹${Math.round(amount).toLocaleString('en-IN')}`
 
@@ -50,6 +51,9 @@ function HeatCell({ cx, cy, payload }) {
   if (cx == null || cy == null) return null
   const { amount, color } = payload
   const size = 30
+  const stroke = amount === 0
+    ? (payload.isDark ? '#3a4038' : '#d8d7ce')
+    : 'none'
   return (
     <rect
       x={cx - size / 2}
@@ -58,7 +62,7 @@ function HeatCell({ cx, cy, payload }) {
       height={size}
       rx={5}
       fill={color}
-      stroke={amount === 0 ? '#d8d7ce' : 'none'}
+      stroke={stroke}
       strokeDasharray={amount === 0 ? '2 2' : undefined}
       className={payload.isToday ? 'overview-heat-cell-today' : undefined}
     />
@@ -76,8 +80,20 @@ function HeatTooltip({ active, payload, displayMonth }) {
   )
 }
 
-export default function MonthlyOverview({ displayMonth, onMonthChange }) {
+export default function MonthlyOverview({
+  displayMonth,
+  onMonthChange,
+  monthlyBudget = 0,
+  categories = [],
+  budgetAlertsEnabled = true,
+  budgetAlertThreshold = 80,
+  weeklyNoteEnabled = true,
+}) {
   const [transactions, setTransactions] = useState(readTransactions)
+  const [budgetAlert, setBudgetAlert] = useState('')
+  const alertTimeout = useRef(null)
+  const dismissTimeout = useRef(null)
+  const alertedBudgetPeriods = useRef(new Set())
   useEffect(() => {
     const refreshTransactions = () => setTransactions(readTransactions())
     window.addEventListener('transactions-updated', refreshTransactions)
@@ -115,31 +131,38 @@ export default function MonthlyOverview({ displayMonth, onMonthChange }) {
     })
 
     const hasTransactions = monthTransactions.length > 0
-    const categoryTotals = new Map()
+    const categoryNames = categories.length ? categories.map((category) => category.name).filter(Boolean) : ['Food', 'Home', 'Travel', 'Other']
+    const categoryTotals = new Map(categoryNames.map((name) => [name, 0]))
     expenses.forEach((item) => {
-      const name = ['Home', 'Travel', 'Food', 'Other'].find(
-        (category) => category.toLowerCase() === String(item.category || '').toLowerCase(),
-      ) || 'Other'
+      const storedName = String(item.category || '').trim().toLowerCase()
+      const aliases = [
+        { tokens: ['food', 'dining'], matches: ['food', 'dining'] },
+        { tokens: ['home', 'bill', 'rent'], matches: ['home', 'bill', 'rent'] },
+        { tokens: ['travel', 'transit'], matches: ['travel', 'transit'] },
+        { tokens: ['everyday', 'shopping', 'health'], matches: ['everyday', 'shopping', 'health'] },
+      ]
+      const alias = aliases.find(({ tokens }) => tokens.some((token) => storedName.includes(token)))
+      const name = categoryNames.find((category) => category.toLowerCase() === storedName)
+        || (alias && categoryNames.find((category) => alias.matches.some((token) => category.toLowerCase().includes(token))))
+        || categoryNames.find((category) => category.toLowerCase() === 'other')
+        || categoryNames[0]
+      if (!name) return
       categoryTotals.set(name, (categoryTotals.get(name) || 0) + amountOf(item))
     })
-    const categories = [
-      { name: 'Home', color: '#1e1f22' },
-      { name: 'Travel', color: '#42618f' },
-      { name: 'Food', color: '#c47b2d' },
-      { name: 'Other', color: '#aaa99d' },
-    ].map((category) => ({ ...category, amount: categoryTotals.get(category.name) || 0 }))
+    const categoryColors = ['#315f46', '#b88b61', '#929b89', '#73766c', '#aaa99d', '#42618f']
+    const categorySummary = categoryNames.map((name, index) => ({ name, color: categoryColors[index % categoryColors.length], amount: categoryTotals.get(name) || 0 }))
     const biggestDay = daily.reduce((best, item) => item.amount > best.amount ? item : best, daily[0])
-    const topCategory = [...categories].sort((a, b) => b.amount - a.amount)[0]
+    const topCategory = [...categorySummary].sort((a, b) => b.amount - a.amount)[0] || { name: '—', amount: 0 }
     const daysWithSpend = daily.filter((item) => item.amount > 0).length
     return {
       hasTransactions,
       incomeTotal,
       expenseTotal,
       saved: incomeTotal - expenseTotal,
-      budget: 60000,
+      budget: monthlyBudget,
       periodDays,
       dailyAverage: expenseTotal / periodDays,
-      categories,
+      categories: categorySummary,
       daily,
       biggestDay,
       topCategory,
@@ -147,18 +170,58 @@ export default function MonthlyOverview({ displayMonth, onMonthChange }) {
       averageEntry: expenses.length ? expenseTotal / expenses.length : 0,
       transactionCount: expenses.length,
     }
-  }, [transactions, displayMonth])
+  }, [transactions, displayMonth, monthlyBudget, categories])
 
   const maxDailySpend = Math.max(...summary.daily.map((item) => item.amount), 1)
   const budgetLeft = Math.max(0, summary.budget - summary.expenseTotal)
-  const budgetUsed = Math.min(100, (summary.expenseTotal / summary.budget) * 100)
+  const budgetUsed = summary.budget > 0
+    ? Math.min(100, (summary.expenseTotal / summary.budget) * 100)
+    : 0
+
+  useEffect(() => {
+    window.clearTimeout(alertTimeout.current)
+    window.clearTimeout(dismissTimeout.current)
+
+    const budgetThresholdReached = budgetAlertsEnabled
+      && summary.budget > 0
+      && budgetUsed >= budgetAlertThreshold
+    if (!budgetThresholdReached) {
+      setBudgetAlert('')
+      return undefined
+    }
+
+    const periodKey = `budget-${displayMonth.getFullYear()}-${displayMonth.getMonth()}-${budgetAlertThreshold}`
+    if (alertedBudgetPeriods.current.has(periodKey)) return undefined
+
+    alertTimeout.current = window.setTimeout(() => {
+      alertedBudgetPeriods.current.add(periodKey)
+      setBudgetAlert(`You’ve used ${budgetAlertThreshold}% of this month’s budget.`)
+      dismissTimeout.current = window.setTimeout(() => setBudgetAlert(''), 5000)
+    }, 650)
+
+    return () => {
+      window.clearTimeout(alertTimeout.current)
+      window.clearTimeout(dismissTimeout.current)
+    }
+  }, [budgetAlertsEnabled, budgetAlertThreshold, budgetUsed, displayMonth, summary.budget])
+
+  useEffect(() => () => {
+    window.clearTimeout(alertTimeout.current)
+    window.clearTimeout(dismissTimeout.current)
+  }, [])
+  const isDarkTheme = document.documentElement.dataset.theme === 'dark'
   const heatmapData = summary.daily.map((item) => ({
     ...item,
+    isDark: isDarkTheme,
     color: item.amount === 0
       ? 'transparent'
-      : ['#eeede7', '#d8d7ce', '#b5b3a8', '#a5a397', '#65645e', '#191a1d'][
-          Math.min(5, Math.ceil((item.amount / maxDailySpend) * 6) - 1)
-        ],
+      : (isDarkTheme
+          ? ['#263128', '#304235', '#3d5642', '#4f7057', '#679477', '#86b497'][
+              Math.min(5, Math.ceil((item.amount / maxDailySpend) * 6) - 1)
+            ]
+          : ['#eeede7', '#d8d7ce', '#b5b3a8', '#a5a397', '#65645e', '#191a1d'][
+              Math.min(5, Math.ceil((item.amount / maxDailySpend) * 6) - 1)
+            ]),
   }))
 
   function moveMonth(offset) {
@@ -172,11 +235,16 @@ export default function MonthlyOverview({ displayMonth, onMonthChange }) {
         <div className="month-navigation"><button type="button" aria-label="Previous month" onClick={() => moveMonth(-1)}>‹</button><span>{displayMonth.toLocaleString('en-US', { month: 'short', year: 'numeric' })}</span><button type="button" aria-label="Next month" onClick={() => moveMonth(1)}>›</button></div>
       </div>
 
-      <div className="eyebrow">DAILY AVERAGE</div>
-      <div className="sidebar-average">{formatRupees(summary.dailyAverage)}</div>
-      <p className="sidebar-total">
-        {formatRupees(summary.expenseTotal)} over {summary.periodDays} days <span>· −6% vs Oct</span>
-      </p>
+      <div className="daily-average-note-layout">
+        <div className="daily-average-copy">
+          <div className="eyebrow">DAILY AVERAGE</div>
+          <div className="sidebar-average">{formatRupees(summary.dailyAverage)}</div>
+          <p className="sidebar-total">
+            {formatRupees(summary.expenseTotal)} over {summary.periodDays} days <span>· −6% vs Oct</span>
+          </p>
+        </div>
+        <WeeklyNotePreview enabled={weeklyNoteEnabled} />
+      </div>
 
       <div className="overview-totals" aria-label="Monthly totals">
         <div><span>Income</span><strong>{formatRupees(summary.incomeTotal)}</strong></div>
@@ -187,6 +255,7 @@ export default function MonthlyOverview({ displayMonth, onMonthChange }) {
         <div><span style={{ width: `${budgetUsed}%` }} /></div>
         <p><span>{Math.round(budgetUsed)}% used</span><span>{formatRupees(summary.budget)} budget</span></p>
       </div>
+      {budgetAlert && <div className="journal-budget-alert" role="status" aria-live="polite">{budgetAlert}</div>}
 
       <section className="spend-by-day" aria-labelledby="spend-by-day-heading">
         <h2 id="spend-by-day-heading">Spend by day</h2>

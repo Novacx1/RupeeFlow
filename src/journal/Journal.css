@@ -90,6 +90,43 @@
   color: #777a74;
 }
 
+.daily-average-note-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(118px, .68fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.daily-average-copy { min-width: 0; }
+
+.journal-weekly-note-trigger {
+  display: grid;
+  min-width: 0;
+  min-height: 96px;
+  align-content: center;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid #deddd5;
+  background: #eeede7;
+  color: #202921;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.journal-weekly-note-trigger:hover:not(:disabled),
+.journal-weekly-note-trigger:focus-visible {
+  transform: translateY(-2px);
+  border-color: #315f46;
+  background: #e7e9df;
+}
+
+.journal-weekly-note-trigger:disabled { cursor: not-allowed; opacity: .68; }
+.journal-weekly-note-kicker { color: #77796f; font-size: 8px; font-weight: 600; letter-spacing: .12em; }
+.journal-weekly-note-trigger strong { font-family: 'DM Serif Display', Georgia, serif; font-size: 13px; font-weight: 400; line-height: 1.2; }
+.journal-weekly-note-action { display: flex; justify-content: space-between; gap: 5px; color: #315f46; font-size: 10px; }
+.journal-weekly-note-action i { font-style: normal; }
+
 .overview-totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -421,4 +458,30 @@
   .delete-transaction { opacity: 1; }
   .row-category { width: 54px; }
   .journal-row strong { width: 66px; }
+}
+
+@media (max-width: 390px) {
+  .daily-average-note-layout { grid-template-columns: 1fr; gap: 12px; }
+  .journal-weekly-note-trigger { min-height: 76px; }
+}
+.journal-budget-alert {
+  position: fixed;
+  z-index: 30;
+  right: 28px;
+  bottom: 24px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 14px 18px;
+  border: 1px solid #c7c9bd;
+  border-left: 3px solid #315f46;
+  background: #f5f3ed;
+  color: #202921;
+  box-shadow: 0 12px 32px rgb(32 41 33 / 12%);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .journal-budget-alert {
+    right: 16px;
+    bottom: 16px;
+  }
 }

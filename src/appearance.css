@@ -1,0 +1,678 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #171916;
+  --ink: #eeede7;
+  --forest: #78a98d;
+  --stone: #383b34;
+  --muted: #b1b3a9;
+  --hairline: rgb(238 237 231 / 16%);
+  --color-paper: #171916;
+  --color-ink: #eeede7;
+  --color-forest: #78a98d;
+  --color-stone: #383b34;
+  --color-muted: #b1b3a9;
+  --color-line: rgb(238 237 231 / 16%);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .app-page,
+:root[data-theme="dark"] .journal-page,
+:root[data-theme="dark"] .explore-page {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .app-header,
+:root[data-theme="dark"] .app-header-dark {
+  border-color: var(--hairline) !important;
+  background: rgb(23 25 22 / 96%) !important;
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .wordmark,
+:root[data-theme="dark"] .profile-link,
+:root[data-theme="dark"] .nav-link-active,
+:root[data-theme="dark"] .profile-menu-name,
+:root[data-theme="dark"] .profile-menu-item {
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .profile-menu-item:hover,
+:root[data-theme="dark"] .profile-menu-item:focus-visible {
+  background: #2a302a !important;
+  color: #a9d2b8 !important;
+}
+
+:root[data-theme="dark"] .nav-link,
+:root[data-theme="dark"] .profile-chevron {
+  color: #b1b3a9 !important;
+}
+
+:root[data-theme="dark"] .profile-menu,
+:root[data-theme="dark"] .settings-panel,
+:root[data-theme="dark"] .profile-panel,
+:root[data-theme="dark"] .explore-card {
+  border-color: var(--hairline) !important;
+  background: #1e211d !important;
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .settings-panel :is(h1, h2, strong, label, dt, dd),
+:root[data-theme="dark"] .profile-panel :is(h1, h2, strong, label, dt, dd),
+:root[data-theme="dark"] .explore-card :is(h1, h2, h3, strong, dt, dd),
+:root[data-theme="dark"] .journal-page :is(h1, h2, h3, strong, dt, dd, .journal-row h3, .journal-row strong) {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .settings-option,
+:root[data-theme="dark"] .settings-category-list li,
+:root[data-theme="dark"] .overview-totals,
+:root[data-theme="dark"] .overview-totals > div + div,
+:root[data-theme="dark"] .overview-insights,
+:root[data-theme="dark"] .overview-insights > div,
+:root[data-theme="dark"] .day-heading,
+:root[data-theme="dark"] .journal-row,
+:root[data-theme="dark"] .fingerprint-heading,
+:root[data-theme="dark"] .fingerprint-footer,
+:root[data-theme="dark"] .merchant-list > div,
+:root[data-theme="dark"] .quick-facts-card dl > div {
+  border-color: var(--hairline) !important;
+}
+
+:root[data-theme="dark"] .settings-option-copy small,
+:root[data-theme="dark"] .settings-page-heading > p:last-child,
+:root[data-theme="dark"] .settings-kicker,
+:root[data-theme="dark"] .settings-count,
+:root[data-theme="dark"] .settings-label,
+:root[data-theme="dark"] .overview-totals span,
+:root[data-theme="dark"] .overview-budget p,
+:root[data-theme="dark"] .overview-insights dt,
+:root[data-theme="dark"] .day-heading,
+:root[data-theme="dark"] .row-category,
+:root[data-theme="dark"] .explore-eyebrow,
+:root[data-theme="dark"] .transaction-count,
+:root[data-theme="dark"] .fingerprint-footer,
+:root[data-theme="dark"] .category-detail-copy,
+:root[data-theme="dark"] .quick-facts-card dt {
+  color: #b1b3a9 !important;
+}
+
+:root[data-theme="dark"] .settings-option select,
+:root[data-theme="dark"] .settings-input-wrap,
+:root[data-theme="dark"] .settings-add-category input,
+:root[data-theme="dark"] .settings-add-category button,
+:root[data-theme="dark"] .settings-secondary-button,
+:root[data-theme="dark"] .profile-field,
+:root[data-theme="dark"] .profile-action-button,
+:root[data-theme="dark"] .settings-segmented,
+:root[data-theme="dark"] .explore-months,
+:root[data-theme="dark"] .rotating-insight {
+  border-color: var(--hairline);
+  background: #292c27;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .settings-privacy-note {
+  border-color: #78a98d;
+  background: #252a24;
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .settings-privacy-note strong {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .settings-privacy-note span {
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .settings-segmented button,
+:root[data-theme="dark"] .explore-months button {
+  color: #c2c3bc;
+}
+
+:root[data-theme="dark"] .settings-segmented button.is-selected,
+:root[data-theme="dark"] .explore-months button.selected {
+  background: #315f46;
+  color: #f5f3ed;
+}
+
+:root[data-theme="dark"] .settings-unsaved-bar,
+:root[data-theme="dark"] .settings-modal,
+:root[data-theme="dark"] .journal-budget-alert,
+:root[data-theme="dark"] .explore-tooltip,
+:root[data-theme="dark"] .heatmap-tooltip {
+  border-color: var(--hairline);
+  background: #20231f;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .settings-budget-preview strong,
+:root[data-theme="dark"] .category-detail-total,
+:root[data-theme="dark"] .donut-center strong,
+:root[data-theme="dark"] .fingerprint-heading h2,
+:root[data-theme="dark"] .explore-card h2,
+:root[data-theme="dark"] .quick-facts-card dd {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .explore-card {
+  --explore-line: #393c36;
+}
+
+:root[data-theme="dark"] .chart-empty {
+  border-color: #383b34;
+  color: #b1b3a9;
+}
+
+/* Import: give the drop area the same quiet, ink-dark surface as the app. */
+:root[data-theme="dark"] .upload-zone {
+  border-color: rgb(120 169 141 / 48%);
+  background:
+    radial-gradient(ellipse at 50% 8%, rgb(49 95 70 / 22%), transparent 58%),
+    #1c201c;
+  color: var(--ink);
+  transition: border-color .22s ease, background .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+
+:root[data-theme="dark"] .upload-zone:hover,
+:root[data-theme="dark"] .upload-zone:focus-within {
+  transform: translateY(-2px);
+  border-color: #78a98d;
+  background:
+    radial-gradient(ellipse at 50% 8%, rgb(49 95 70 / 30%), transparent 60%),
+    #20251f;
+  box-shadow: 0 16px 42px rgb(0 0 0 / 24%), 0 0 0 1px rgb(120 169 141 / 10%);
+}
+
+:root[data-theme="dark"] .upload-glyph {
+  border-color: #78a98d;
+  background: rgb(49 95 70 / 18%);
+  color: #a9d2b8;
+  transition: transform .22s ease, background .22s ease, box-shadow .22s ease;
+}
+
+:root[data-theme="dark"] .upload-zone:hover .upload-glyph {
+  transform: translateY(-3px);
+  background: rgb(49 95 70 / 28%);
+  box-shadow: 0 5px 18px rgb(49 95 70 / 22%);
+}
+
+:root[data-theme="dark"] .choose-file {
+  background: #315f46;
+  color: #f5f3ed;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+:root[data-theme="dark"] .upload-zone:hover .choose-file {
+  transform: translateY(-1px);
+  background: #3d7357;
+  box-shadow: 0 7px 18px rgb(49 95 70 / 24%);
+}
+
+:root[data-theme="dark"] .upload-trust > span:first-child,
+:root[data-theme="dark"] .upload-trust i,
+:root[data-theme="dark"] .import-status i,
+:root[data-theme="dark"] .privacy-mark {
+  color: #8fbea0;
+}
+
+:root[data-theme="dark"] .upload-trust,
+:root[data-theme="dark"] .upload-zone .text-muted {
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .upload-trust i,
+:root[data-theme="dark"] .import-status i {
+  background: #78a98d;
+}
+
+:root[data-theme="dark"] .privacy-note {
+  border-color: #78a98d;
+  background: #20251f;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .privacy-note h2,
+:root[data-theme="dark"] .privacy-note p {
+  color: #c1c5bc;
+}
+
+/* Profile: layered charcoal cards with clear hover/focus feedback. */
+:root[data-theme="dark"] .profile-page-heading h1,
+:root[data-theme="dark"] .profile-page-heading .eyebrow,
+:root[data-theme="dark"] .profile-account-name h2,
+:root[data-theme="dark"] .profile-footer strong {
+  color: #f1f0e9;
+}
+
+:root[data-theme="dark"] .profile-account-card,
+:root[data-theme="dark"] .profile-account-row {
+  border-color: rgb(238 237 231 / 13%);
+  background: linear-gradient(145deg, #20231f, #1a1d1a);
+  color: #eeede7;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 10%);
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+:root[data-theme="dark"] .profile-account-card:hover,
+:root[data-theme="dark"] .profile-account-row:hover,
+:root[data-theme="dark"] .profile-account-row:focus-within {
+  transform: translateY(-2px);
+  border-color: rgb(120 169 141 / 52%);
+  background: linear-gradient(145deg, #242922, #1c211c);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 20%), 0 0 0 1px rgb(120 169 141 / 8%);
+}
+
+:root[data-theme="dark"] .profile-account-avatar {
+  background: #315f46;
+  color: #f5f3ed;
+  box-shadow: 0 0 0 5px rgb(120 169 141 / 9%);
+}
+
+:root[data-theme="dark"] .profile-edit-button,
+:root[data-theme="dark"] .profile-row-icon {
+  border-color: rgb(238 237 231 / 12%);
+  background: #111310;
+  color: #a9d2b8;
+  transition: color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+
+:root[data-theme="dark"] .profile-edit-button:hover,
+:root[data-theme="dark"] .profile-account-row:hover .profile-row-icon,
+:root[data-theme="dark"] .profile-account-row:focus-within .profile-row-icon {
+  transform: scale(1.06);
+  background: #315f46;
+  color: #fff;
+  box-shadow: 0 4px 14px rgb(49 95 70 / 28%);
+}
+
+:root[data-theme="dark"] .profile-account-stats,
+:root[data-theme="dark"] .profile-account-stats div,
+:root[data-theme="dark"] .profile-footer {
+  border-color: rgb(238 237 231 / 13%);
+}
+
+:root[data-theme="dark"] .profile-account-stats span,
+:root[data-theme="dark"] .profile-account-name p,
+:root[data-theme="dark"] .profile-row-copy small,
+:root[data-theme="dark"] .profile-row-content,
+:root[data-theme="dark"] .profile-page-heading > p:last-child,
+:root[data-theme="dark"] .profile-footer {
+  color: #aeb2a8;
+}
+
+:root[data-theme="dark"] .profile-row-copy strong,
+:root[data-theme="dark"] .profile-row-content p,
+:root[data-theme="dark"] .profile-account-stats strong {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .profile-account-row summary:hover {
+  background: rgb(120 169 141 / 7%);
+}
+
+:root[data-theme="dark"] .profile-account-row-danger .profile-row-icon {
+  background: #30211f;
+  color: #d6978c;
+}
+
+:root[data-theme="dark"] .profile-action-danger {
+  border-color: #9d665e;
+  color: #d6978c;
+}
+
+:root[data-theme="dark"] .profile-action-danger:hover {
+  background: #392622;
+  color: #f0b2a7;
+}
+
+/* Journal controls have their own light surface styles outside the shared tokens. */
+:root[data-theme="dark"] .entry-form {
+  border-color: rgb(238 237 231 / 15%);
+  background: #20231f;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 16%);
+}
+
+:root[data-theme="dark"] .entry-form input,
+:root[data-theme="dark"] .entry-form select,
+:root[data-theme="dark"] .amount-field,
+:root[data-theme="dark"] .date-field input {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .entry-form input::placeholder,
+:root[data-theme="dark"] .search-field input::placeholder {
+  color: #aeb2a8;
+}
+
+:root[data-theme="dark"] .search-field {
+  border-color: rgb(238 237 231 / 25%);
+  background: #1b1e1a;
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .search-field input {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .filter-chip {
+  border-color: rgb(238 237 231 / 22%);
+  background: #20231f;
+  color: #d1d2cb;
+}
+
+:root[data-theme="dark"] .filter-chip:hover {
+  border-color: #78a98d;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .filter-chip.selected {
+  border-color: #315f46;
+  background: #315f46;
+  color: #f5f3ed;
+}
+
+:root[data-theme="dark"] .overview-budget > div {
+  background: #383b34;
+}
+
+:root[data-theme="dark"] .overview-budget > div span {
+  background: #78a98d;
+}
+
+:root[data-theme="dark"] .journal-sidebar-heading h1,
+:root[data-theme="dark"] .month-navigation,
+:root[data-theme="dark"] .month-navigation button {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .month-navigation button:hover {
+  color: #a9d2b8;
+}
+
+:root[data-theme="dark"] .category-legend div,
+:root[data-theme="dark"] .category-legend b {
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .journal-weekly-note-trigger {
+  border-color: rgb(238 237 231 / 15%);
+  background: #20251f;
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .journal-weekly-note-trigger:hover:not(:disabled),
+:root[data-theme="dark"] .journal-weekly-note-trigger:focus-visible {
+  border-color: #78a98d;
+  background: #272e27;
+}
+
+:root[data-theme="dark"] .journal-weekly-note-kicker {
+  color: #aeb2a8;
+}
+
+:root[data-theme="dark"] .journal-weekly-note-action {
+  color: #a9d2b8;
+}
+
+/* Explore: restore contrast for hard-coded light-theme headings and labels. */
+:root[data-theme="dark"] .explore-title-row h1,
+:root[data-theme="dark"] .fingerprint-category,
+:root[data-theme="dark"] .fingerprint-footer b,
+:root[data-theme="dark"] .merchant-list > div,
+:root[data-theme="dark"] .month-selectors button.active b,
+:root[data-theme="dark"] .month-selectors button.active span {
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .fingerprint-category small,
+:root[data-theme="dark"] .category-row-heading em,
+:root[data-theme="dark"] .explore-empty-note,
+:root[data-theme="dark"] .month-selectors button,
+:root[data-theme="dark"] .month-selectors b,
+:root[data-theme="dark"] .rotating-insight p,
+:root[data-theme="dark"] .rotating-insight > span {
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .category-track {
+  background: #383b34;
+}
+
+:root[data-theme="dark"] .fingerprint-category,
+:root[data-theme="dark"] .merchant-list > div,
+:root[data-theme="dark"] .quick-facts-card dl > div {
+  border-color: rgb(238 237 231 / 15%);
+}
+
+:root[data-theme="dark"] .fingerprint-footer .comparison-value {
+  color: #8fbea0;
+}
+
+:root[data-theme="dark"] .weekly-category-chart .recharts-cartesian-axis-tick-value,
+:root[data-theme="dark"] .rhythm-chart .recharts-cartesian-axis-tick-value,
+:root[data-theme="dark"] .four-month-chart .recharts-cartesian-axis-tick-value {
+  fill: #b1b3a9;
+}
+
+:root[data-theme="dark"] .profile-page-heading .eyebrow {
+  color: #b1b3a9;
+}
+
+:root[data-journal-density="compact"] .journal-row {
+  min-height: 32px;
+}
+
+:root[data-journal-density="compact"] .day-heading {
+  min-height: 30px;
+}
+
+:root[data-journal-density="compact"] .activity-controls {
+  margin-top: 9px;
+  margin-bottom: 14px;
+}
+
+:root[data-journal-density="compact"] .transaction-day + .transaction-day {
+  margin-top: 5px;
+}
+
+.weekly-note-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.weekly-note-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #315f46;
+  font: inherit;
+  font-size: .68rem;
+  cursor: pointer;
+  transition: color .18s ease, transform .18s ease;
+}
+
+.weekly-note-show:hover:not(:disabled) {
+  transform: translateY(-1px);
+  color: #202921;
+}
+
+.weekly-note-show:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.weekly-note-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(21 25 21 / 58%);
+  backdrop-filter: blur(8px);
+}
+
+.weekly-note-dialog {
+  position: relative;
+  width: min(690px, 100%);
+  max-height: min(88dvh, 820px);
+  overflow: auto;
+  padding: clamp(24px, 5vw, 46px);
+  border: 1px solid rgb(32 41 33 / 13%);
+  background: #f5f3ed;
+  color: #202921;
+  box-shadow: 0 30px 90px rgb(0 0 0 / 27%);
+}
+
+.weekly-note-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(32 41 33 / 16%);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.weekly-note-heading {
+  padding-right: 40px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid rgb(32 41 33 / 14%);
+}
+
+.weekly-note-heading .settings-kicker { margin-bottom: 11px; }
+.weekly-note-heading h2 { margin: 0; font-family: var(--font-editorial); font-size: clamp(1.7rem, 4vw, 2.35rem); font-weight: 400; letter-spacing: -.035em; }
+.weekly-note-heading p { margin: 7px 0 0; color: #77796f; font-size: .85rem; }
+
+.weekly-note-paper {
+  margin-top: 23px;
+  padding: clamp(20px, 4vw, 35px);
+  border: 1px solid rgb(32 41 33 / 10%);
+  background-color: #fbfaf6;
+  background-image: linear-gradient(to bottom, transparent 31px, rgb(32 41 33 / 7%) 32px);
+  background-size: 100% 32px;
+  box-shadow: 0 10px 28px rgb(32 41 33 / 6%);
+}
+
+.weekly-note-meta,
+.weekly-note-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: #77796f;
+  font-size: .58rem;
+  letter-spacing: .12em;
+}
+
+.weekly-note-typed {
+  min-height: 190px;
+  margin: 23px 0 20px;
+  color: #27352b;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.12rem, 2.5vw, 1.38rem);
+  line-height: 32px;
+  white-space: pre-line;
+}
+
+.weekly-note-caret {
+  display: inline-block;
+  width: 1px;
+  height: 1.05em;
+  margin-left: 2px;
+  transform: translateY(3px);
+  background: #315f46;
+  animation: weekly-note-caret-blink .85s step-end infinite;
+}
+
+@keyframes weekly-note-caret-blink {
+  50% { opacity: 0; }
+}
+
+.weekly-note-signoff {
+  padding-top: 13px;
+  border-top: 1px solid rgb(32 41 33 / 10%);
+  color: #77796f;
+  font-size: .72rem;
+  font-style: italic;
+}
+
+.weekly-note-footer { margin-top: 17px; }
+.weekly-note-dismiss { padding: 7px 0; border: 0; background: transparent; color: #315f46; font: inherit; font-size: .72rem; cursor: pointer; }
+.weekly-note-dismiss:hover { color: #202921; }
+
+:root[data-theme="dark"] .weekly-note-show,
+:root[data-theme="dark"] .weekly-note-dismiss {
+  color: #a9d2b8;
+}
+
+:root[data-theme="dark"] .weekly-note-show:hover:not(:disabled),
+:root[data-theme="dark"] .weekly-note-dismiss:hover {
+  color: #fff;
+}
+
+:root[data-theme="dark"] .weekly-note-dialog {
+  border-color: rgb(238 237 231 / 16%);
+  background: #1b1e1a;
+  color: #eeede7;
+}
+
+:root[data-theme="dark"] .weekly-note-close,
+:root[data-theme="dark"] .weekly-note-heading,
+:root[data-theme="dark"] .weekly-note-signoff {
+  border-color: rgb(238 237 231 / 16%);
+}
+
+:root[data-theme="dark"] .weekly-note-heading p,
+:root[data-theme="dark"] .weekly-note-meta,
+:root[data-theme="dark"] .weekly-note-footer,
+:root[data-theme="dark"] .weekly-note-signoff {
+  color: #b1b3a9;
+}
+
+:root[data-theme="dark"] .weekly-note-paper {
+  border-color: rgb(238 237 231 / 12%);
+  background-color: #222620;
+  background-image: linear-gradient(to bottom, transparent 31px, rgb(238 237 231 / 6%) 32px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+:root[data-theme="dark"] .weekly-note-typed {
+  color: #e5e7de;
+}
+
+:root[data-theme="dark"] .weekly-note-caret {
+  background: #a9d2b8;
+}
+
+@media (max-width: 560px) {
+  .weekly-note-option { align-items: flex-start; }
+  .weekly-note-controls { gap: 9px; }
+  .weekly-note-backdrop { padding: 12px; }
+  .weekly-note-dialog { max-height: 92dvh; padding: 24px 18px; }
+  .weekly-note-paper { padding: 19px 16px; }
+  .weekly-note-meta { font-size: .5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weekly-note-caret { animation: none; opacity: 1; }
+}

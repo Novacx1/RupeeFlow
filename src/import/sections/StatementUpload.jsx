@@ -6,7 +6,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 const dateRegex = /^\d{2} [A-Za-z]{3}, \d{4}$/;
 const amountRegex = /^₹[\d,]+(?:\.\d{2})?$/;
 import Papa from 'papaparse';
-
 const HEADER_ALIASES = {
   date: ['date', 'transaction date', 'txn date', 'value date', 'posting date'],
   description: ['description', 'narration', 'details', 'particulars', 'remarks', 'merchant', 'payee'],
@@ -52,7 +51,6 @@ function mapCsvRows(rows, headers) {
   if (!columns.date || !columns.description || (!columns.amount && !columns.debit && !columns.credit)) {
     throw new Error('Could not identify the date, description, and amount columns. Check that your CSV has transaction details and debit/credit or amount columns.');
   }
-
   return rows.map((row) => {
     const debit = parseAmount(columns.debit ? row[columns.debit] : null);
     const credit = parseAmount(columns.credit ? row[columns.credit] : null);
@@ -81,7 +79,6 @@ function mapCsvRows(rows, headers) {
     };
   });
 }
-
 //this is for the whoosh sound effect generated
 function playImportWhoosh() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -180,13 +177,10 @@ async function readStatement(file, {keepReviewOpen = false } = {}) {
 }
 async function readCSVStatement(file, { keepReviewOpen = false } = {}) {
   if (!file) return;
-
   const fileId = crypto.randomUUID();
   setUploadError('');
-
   setIsReading(true);
   playImportWhoosh();
-
   if (!keepReviewOpen) setShowReview(false);
 
   try {

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import useUserCategories from "../../hooks/useUserCategories.js";
+import { supabase } from "../../lib/supabase.js";
 import "./ReviewTransactions.css";
 const defaultSummary = {
   alreadyInJournal: "—",
@@ -99,6 +101,7 @@ export default function ReviewTransactions({
   isReading = false,
   setRecentImports = () => {},
 }) {
+  const categories = useUserCategories();
   console.log("here we are ")
   console.log(transactions[fileId]);  
   const [all, setAll] = useState(transactions[fileId] || []);
@@ -111,6 +114,7 @@ export default function ReviewTransactions({
   const [journalTransactions, setJournalTransactions] = useState(
     readSavedTransactions,
   );
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [alreadyInJournal, setAlreadyInJournal] = useState([]);
   const allTransactions = all;
   const period = allTransactions.length
@@ -124,6 +128,29 @@ export default function ReviewTransactions({
       ),
     );
   }, [allTransactions, journalTransactions]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchDuplicatePreference() {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
+        if (sessionError) console.error('Could not read duplicate preference session:', sessionError);
+        return;
+      }
+      const { data, error } = await supabase
+        .from('Settings')
+        .select('user_allow_repeat')
+        .eq('user_id', session.user.id)
+        .maybeSingle();
+      if (error) {
+        console.error('Could not fetch duplicate preference:', error);
+        return;
+      }
+      if (active) setSkipDuplicates(!(data?.user_allow_repeat ?? false));
+    }
+    fetchDuplicatePreference();
+    return () => { active = false; };
+  }, []);
 
   const alreadyInJournalKeys = new Set(alreadyInJournal.map(getTransactionKey));
 
@@ -139,7 +166,7 @@ export default function ReviewTransactions({
   const readyTransactions = allTransactions.filter(
     (transaction) =>
       transaction.included !== false &&
-      !alreadyInJournalKeys.has(getTransactionKey(transaction)),
+      (!skipDuplicates || !alreadyInJournalKeys.has(getTransactionKey(transaction))),
   );
   const resolvedAccount = selectedAccount === "Other" ? customAccount.trim() : selectedAccount;
 
@@ -367,9 +394,9 @@ export default function ReviewTransactions({
                             <input
                               type="checkbox"
                               checked={
-                                transaction.included !== false && !isDuplicate
+                                transaction.included !== false && (!isDuplicate || !skipDuplicates)
                               }
-                              disabled={isDuplicate}
+                              disabled={isDuplicate && skipDuplicates}
                               onChange={(event) =>
                                 toggleTransaction(
                                   transaction.id,
@@ -384,7 +411,7 @@ export default function ReviewTransactions({
                             {transaction.description}
                             {isDuplicate && (
                               <span className="review-duplicate-label">
-                                Already in Journal · skipped
+                                {skipDuplicates ? 'Already in Journal · skipped' : 'Already in Journal · duplicate allowed'}
                               </span>
                             )}
                           </td>
@@ -396,10 +423,7 @@ export default function ReviewTransactions({
                               <option value="">Choose…</option>
                               <option>Expense</option>
                               <option>Income</option>
-                              <option>Food</option>
-                              <option>Home</option>
-                              <option>Travel</option>
-                              <option>Other</option>
+                              {categories.map((category) => <option key={category.id}>{category.name}</option>)}
                             </select>
                           </td>
                           <td className="review-amount">

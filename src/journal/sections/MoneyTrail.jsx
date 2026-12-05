@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 function getTransactionDirection(transaction) {
   const savedDirection = String(transaction.direction || transaction.type || '').toLowerCase()
@@ -54,15 +54,20 @@ function formatTransactionAmount(transaction) {
   return `${sign}₹${amountValue(transaction).toLocaleString('en-IN')}`
 }
 
-export default function MoneyTrail({ displayMonth }) {
+export default function MoneyTrail({ displayMonth, categories = [] }) {
+  const categoryNames = useMemo(() => categories.map((category) => category.name).filter(Boolean), [categories])
   const [transactions, setTransactions] = useState(readTransactions)
   const [transactionFilter, setTransactionFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('Food')
+  const [category, setCategory] = useState(categoryNames[0] || 'Other')
   const [date, setDate] = useState(getLocalDateValue)
   const [formMessage, setFormMessage] = useState('')
+
+  useEffect(() => {
+    if (categoryNames.length && !categoryNames.includes(category)) setCategory(categoryNames[0])
+  }, [categoryNames, category])
 
   const visibleTransactions = transactions.filter((transaction) => {
     const parsedDate = parseTransactionDate(transaction.date)
@@ -97,7 +102,7 @@ export default function MoneyTrail({ displayMonth }) {
       description: description.trim(),
       amount: parsedAmount,
       direction,
-      category: direction === 'income' ? 'Income' : category === 'Income' ? 'Food' : category,
+      category: direction === 'income' ? 'Income' : category === 'Income' ? (categoryNames[0] || 'Other') : category,
     }
     const updatedTransactions = [transaction, ...transactions]
     localStorage.setItem('transactions', JSON.stringify(updatedTransactions))
@@ -105,7 +110,7 @@ export default function MoneyTrail({ displayMonth }) {
     window.dispatchEvent(new Event('transactions-updated'))
     setAmount('')
     setDescription('')
-    setCategory('Food')
+    setCategory(categoryNames[0] || 'Other')
     setFormMessage('')
   }
 
@@ -141,7 +146,8 @@ export default function MoneyTrail({ displayMonth }) {
         <label className="category-field">
           <span className="sr-only">Category</span>
           <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            <option>Food</option><option>Home</option><option>Travel</option><option>Other</option><option>Income</option>
+            {categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+            <option value="Income">Income</option>
           </select>
         </label>
         <label className="date-field">

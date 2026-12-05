@@ -12,6 +12,8 @@ import {
   YAxis,
 } from 'recharts'
 import PageHeader from '../components/layout/PageHeader.jsx'
+import useUserCategories from '../hooks/useUserCategories.js'
+import { readAppearancePreferences } from '../utils/appearancePreferences.js'
 import './Explore.css'
 
 const MONTH_WINDOW = 4
@@ -64,13 +66,22 @@ function transactionAmount(transaction) {
   return Math.abs(Number(String(transaction.amount ?? 0).replace(/[₹,\s]/g, '')) || 0)
 }
 
-function transactionCategory(transaction) {
-  const value = String(transaction.category || '').toLowerCase()
-  if (value.includes('food') || value.includes('dining')) return 'Food & dining'
-  if (value.includes('home') || value.includes('bill') || value.includes('rent')) return 'Home & bills'
-  if (value.includes('travel') || value.includes('transit')) return 'Travel'
-  if (value.includes('everyday') || value.includes('shopping') || value.includes('health')) return 'Everyday'
-  return 'Other'
+function transactionCategory(transaction, categoryNames) {
+  const value = String(transaction.category || '').trim().toLowerCase()
+  const exact = categoryNames.find((name) => name.toLowerCase() === value)
+  if (exact) return exact
+  const aliases = [
+    [['food', 'dining'], ['food', 'dining']],
+    [['home', 'bill', 'rent'], ['home', 'bill']],
+    [['travel', 'transit'], ['travel', 'transit']],
+    [['everyday', 'shopping', 'health'], ['everyday', 'shopping', 'health']],
+  ]
+  for (const [tokens, matches] of aliases) {
+    if (!tokens.some((token) => value.includes(token))) continue
+    const match = categoryNames.find((name) => matches.some((token) => name.toLowerCase().includes(token)))
+    if (match) return match
+  }
+  return categoryNames.find((name) => name.toLowerCase() === 'other') || categoryNames.at(-1) || 'Other'
 }
 
 function merchantName(description) {
@@ -93,11 +104,17 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 export default function Explore() {
+  const savedCategories = useUserCategories()
+  const categoryNames = useMemo(
+    () => savedCategories.length ? savedCategories.map((category) => category.name).filter(Boolean) : CATEGORY_ORDER,
+    [savedCategories],
+  )
   const [transactions, setTransactions] = useState(readTransactions)
   const [windowStart, setWindowStart] = useState(INITIAL_MONTH_WINDOW)
   const [selectedMonthKey, setSelectedMonthKey] = useState(INITIAL_MONTH_WINDOW + MONTH_WINDOW - 1)
   const [selectedCategory, setSelectedCategory] = useState('')
   const [insightIndex, setInsightIndex] = useState(0)
+  const [comparisonMode] = useState(() => readAppearancePreferences().exploreComparison)
   const monthWindow = Array.from({ length: MONTH_WINDOW }, (_, index) => {
     const key = windowStart + index
     const year = Math.floor(key / 12)
@@ -124,7 +141,7 @@ export default function Explore() {
   }), [transactions, selectedYear, selectedMonth])
 
   const overview = useMemo(() => {
-    const categories = Object.fromEntries(CATEGORY_ORDER.map((name) => [name, 0]))
+    const categories = Object.fromEntries(categoryNames.map((name) => [name, 0]))
     let total = 0
     const weekdays = Array.from({ length: 7 }, (_, index) => ({
       day: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'][index],
@@ -135,7 +152,7 @@ export default function Explore() {
     monthTransactions.forEach((transaction) => {
       const date = parseTransactionDate(transaction.date)
       const amount = transactionAmount(transaction)
-      const category = transactionCategory(transaction)
+      const category = transactionCategory(transaction, categoryNames)
       total += amount
       categories[category] += amount
       if (date) {
@@ -149,8 +166,9 @@ export default function Explore() {
       merchants.set(merchantKey, { name: merchant, category, amount: (previousMerchant?.amount || 0) + amount })
     })
 
-    const rankedCategories = CATEGORY_ORDER
-      .map((name) => ({ name, amount: categories[name], color: CATEGORY_COLORS[name] }))
+    const categoryPalette = ['#609a7b', '#d0a177', '#929b89', '#73766c', '#454841', '#42618f']
+    const rankedCategories = categoryNames
+      .map((name, index) => ({ name, amount: categories[name], color: CATEGORY_COLORS[name] || categoryPalette[index % categoryPalette.length] }))
       .sort((first, second) => second.amount - first.amount)
     const mainCategories = rankedCategories.slice(0, 4)
     const restAmount = rankedCategories.slice(4).reduce((sum, category) => sum + category.amount, 0)
@@ -165,7 +183,14 @@ export default function Explore() {
       const previousYear = Math.floor((selectedMonthKey - 1) / 12)
       return date && date.getFullYear() === previousYear && date.getMonth() === previousIndex
         && transactionDirection(item) === 'expense'
-        && transactionCategory(item) === selectedCategory
+        && transactionCategory(item, categoryNames) === selectedCategory
+    }).reduce((sum, item) => sum + transactionAmount(item), 0)
+    const previousMonthTotal = transactions.filter((item) => {
+      const date = parseTransactionDate(item.date)
+      const previousIndex = (selectedMonthKey - 1 + 12) % 12
+      const previousYear = Math.floor((selectedMonthKey - 1) / 12)
+      return date && date.getFullYear() === previousYear && date.getMonth() === previousIndex
+        && transactionDirection(item) === 'expense'
     }).reduce((sum, item) => sum + transactionAmount(item), 0)
     const selectedCategoryTotal = categories[selectedCategory] || 0
     const categoryChange = previousMonth > 0
@@ -177,12 +202,13 @@ export default function Explore() {
         return date && date.getFullYear() === month.year && date.getMonth() === month.month
           && transactionDirection(item) === 'expense'
       })
-      const values = Object.fromEntries(CATEGORY_ORDER.map((name) => [name, 0]))
-      rows.forEach((item) => { values[transactionCategory(item)] += transactionAmount(item) })
+      const values = Object.fromEntries(categoryNames.map((name) => [name, 0]))
+      rows.forEach((item) => { values[transactionCategory(item, categoryNames)] += transactionAmount(item) })
       return { key: month.key, month: month.label, ...values, total: Object.values(values).reduce((sum, value) => sum + value, 0) }
     })
     const fourMonthAverage = fourMonthTotals.reduce((sum, item) => sum + item.total, 0) / fourMonthTotals.length
-    const comparison = fourMonthAverage > 0 ? ((total - fourMonthAverage) / fourMonthAverage) * 100 : null
+    const comparisonBaseline = comparisonMode === 'Last month' ? previousMonthTotal : fourMonthAverage
+    const comparison = comparisonBaseline > 0 ? ((total - comparisonBaseline) / comparisonBaseline) * 100 : null
 
     return {
       total,
@@ -200,18 +226,22 @@ export default function Explore() {
       categoryChange,
       fourMonthTotals,
       fourMonthAverage,
+      previousMonthTotal,
       comparison,
       selectedCategoryTotal,
     }
-  }, [monthTransactions, transactions, selectedCategory, selectedMonth, selectedMonthKey, selectedYear, monthWindow])
+  }, [monthTransactions, transactions, selectedCategory, selectedMonth, selectedMonthKey, selectedYear, monthWindow, categoryNames, comparisonMode])
 
   const activeCategory = selectedCategory || overview.categories[0]?.name || 'Food & dining'
   const activeCategoryTotal = overview.selectedCategoryTotal || overview.categories.find((item) => item.name === activeCategory)?.amount || 0
   const categoryShare = overview.total ? Math.round((activeCategoryTotal / overview.total) * 100) : 0
-  const focusedTransactions = monthTransactions.filter((item) => transactionCategory(item) === activeCategory)
+  const focusedTransactions = monthTransactions.filter((item) => transactionCategory(item, categoryNames) === activeCategory)
   const dailyMean = overview.total ? overview.total / new Date(selectedYear, selectedMonth + 1, 0).getDate() : 0
   const transactionMean = overview.count ? overview.total / overview.count : 0
   const activeMonth = monthWindow.find((month) => month.key === selectedMonthKey)?.label || ''
+  const comparisonLabel = comparisonMode === 'Last month'
+    ? new Date(selectedYear, selectedMonth - 1).toLocaleString('en-US', { month: 'short' })
+    : 'your 4-month average'
   const insights = [
     overview.biggestDay.amount
       ? { label: 'A weekly note', title: `Saturday led this week`, detail: `${MONEY(overview.biggestDay.amount)} spent on your busiest day.` }
@@ -221,7 +251,7 @@ export default function Explore() {
       : { label: 'Category note', title: 'Your spending fingerprint is waiting', detail: 'Import a statement or add an entry to see your categories.' },
     overview.comparison == null
       ? { label: 'Monthly note', title: 'A month-to-month view is coming', detail: 'Add data across months to see how your habits shift.' }
-      : { label: 'Monthly note', title: overview.comparison < 0 ? 'A lighter month so far' : 'A fuller month so far', detail: `${Math.abs(Math.round(overview.comparison))}% ${overview.comparison < 0 ? 'below' : 'above'} your four-month average.` },
+      : { label: 'Monthly note', title: overview.comparison < 0 ? 'A lighter month so far' : 'A fuller month so far', detail: `${Math.abs(Math.round(overview.comparison))}% ${overview.comparison < 0 ? 'below' : 'above'} ${comparisonMode === 'Last month' ? comparisonLabel : 'your four-month average'}.` },
   ]
 
   useEffect(() => {
@@ -305,7 +335,7 @@ export default function Explore() {
           </div>
           <div className="fingerprint-footer">
             <span>THE REST&nbsp; <b>{MONEY(overview.restAmount)}</b> across other categories</span>
-            <span>Compared with {new Date(selectedYear, selectedMonth - 1).toLocaleString('en-US', { month: 'short' })}&nbsp; <b className="comparison-value">{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</b></span>
+            <span>Compared with {comparisonLabel}&nbsp; <b className="comparison-value">{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</b></span>
           </div>
         </section>
 
@@ -325,7 +355,7 @@ export default function Explore() {
                   <XAxis dataKey="week" tickFormatter={(_, index) => `Week ${index + 1}`} tickLine={false} axisLine={false} />
                   <YAxis hide />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
-                  <Bar dataKey="amount" name={activeCategory} fill={CATEGORY_COLORS[activeCategory]} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="amount" name={activeCategory} fill={overview.categories.find((item) => item.name === activeCategory)?.color || '#609a7b'} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -347,7 +377,7 @@ export default function Explore() {
                   <YAxis hide />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
                   <Bar dataKey="amount" name="Spending" radius={[4, 4, 0, 0]}>
-                    {overview.weekdays.map((day) => <Cell key={day.day} fill={day.day === overview.biggestDay.day && day.amount > 0 ? CATEGORY_COLORS['Food & dining'] : '#707368'} />)}
+                    {overview.weekdays.map((day) => <Cell key={day.day} fill={day.day === overview.biggestDay.day && day.amount > 0 ? (overview.categories[0]?.color || '#609a7b') : '#707368'} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -368,8 +398,8 @@ export default function Explore() {
                   <XAxis dataKey="month" tickLine={false} axisLine={false} />
                   <YAxis hide />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
-                  {CATEGORY_ORDER.map((category) => (
-                    <Bar key={category} dataKey={category} stackId="total" fill={CATEGORY_COLORS[category]} />
+                  {categoryNames.map((category, index) => (
+                    <Bar key={category} dataKey={category} stackId="total" fill={CATEGORY_COLORS[category] || ['#609a7b', '#d0a177', '#929b89', '#73766c', '#454841'][index % 5]} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>
@@ -391,7 +421,7 @@ export default function Explore() {
               <div><dt>Per transaction</dt><dd>{MONEY(transactionMean)}</dd></div>
               <div><dt>Per day</dt><dd>{MONEY(dailyMean)}</dd></div>
               <div><dt>Biggest category</dt><dd>{overview.total ? overview.largestCategory.name : '—'}</dd></div>
-              <div><dt>Vs your 4-month average</dt><dd>{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</dd></div>
+              <div><dt>Vs {comparisonMode === 'Last month' ? comparisonLabel : 'your 4-month average'}</dt><dd>{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</dd></div>
             </dl>
           </section>
         </div>
