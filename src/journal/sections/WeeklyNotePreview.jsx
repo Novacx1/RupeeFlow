@@ -82,7 +82,7 @@ export default function WeeklyNotePreview({ enabled = true }) {
       }
       startLoop()
     } catch {
-      // Keep the note animation working if audio is unsupported or unavailable.
+      return
     }
   }, [startLoop])
 

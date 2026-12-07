@@ -161,6 +161,19 @@ export default function MonthlyOverview({
     const amountOf = (item) => Math.abs(Number(String(item.amount ?? 0).replace(/[₹,\s]/g, '')) || 0)
     const expenseTotal = expenses.reduce((total, item) => total + amountOf(item), 0)
     const incomeTotal = income.reduce((total, item) => total + amountOf(item), 0)
+    const prevMonthDate = new Date(displayMonth.getFullYear(), displayMonth.getMonth() - 1, 1)
+    const prevMonthName = prevMonthDate.toLocaleString('en-US', { month: 'short' })
+    const prevMonthExpenseTotal = transactions.reduce((total, item) => {
+      if (getDirection(item) !== 'expense') return total
+      const date = parseTransactionDate(item.date)
+      if (!date || date.getMonth() !== prevMonthDate.getMonth() || date.getFullYear() !== prevMonthDate.getFullYear()) {
+        return total
+      }
+      return total + amountOf(item)
+    }, 0)
+    const vsPrevPercent = prevMonthExpenseTotal > 0
+      ? Math.round(((expenseTotal - prevMonthExpenseTotal) / prevMonthExpenseTotal) * 100)
+      : null
     const periodDays = new Date(displayMonth.getFullYear(), displayMonth.getMonth() + 1, 0).getDate()
     const daily = Array.from({ length: periodDays }, (_, index) => ({
       day: index + 1,
@@ -206,6 +219,9 @@ export default function MonthlyOverview({
       hasTransactions,
       incomeTotal,
       expenseTotal,
+      prevMonthName,
+      prevMonthExpenseTotal,
+      vsPrevPercent,
       saved: incomeTotal - expenseTotal,
       budget: monthlyBudget,
       periodDays,
@@ -288,7 +304,12 @@ export default function MonthlyOverview({
           <div className="eyebrow">DAILY AVERAGE</div>
           <div className="sidebar-average">{formatRupees(summary.dailyAverage)}</div>
           <p className="sidebar-total">
-            {formatRupees(summary.expenseTotal)} over {summary.periodDays} days <span>· −6% vs Oct</span>
+            {formatRupees(summary.expenseTotal)} over {summary.periodDays} days{' '}
+            <span>
+              · {summary.vsPrevPercent == null
+                ? `— vs ${summary.prevMonthName}`
+                : `${summary.vsPrevPercent > 0 ? '+' : summary.vsPrevPercent < 0 ? '−' : ''}${Math.abs(summary.vsPrevPercent)}% vs ${summary.prevMonthName}`}
+            </span>
           </p>
         </div>
         <WeeklyNotePreview enabled={weeklyNoteEnabled} />

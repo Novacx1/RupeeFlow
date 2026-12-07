@@ -4,14 +4,52 @@ import PageFooter from '../components/layout/PageFooter.jsx'
 import PageHeader from '../components/layout/PageHeader.jsx'
 import ImportSteps from './sections/ImportSteps.jsx'
 import RecentImports from './sections/RecentImports.jsx'
+import { supabase } from '../lib/supabase.js'
 import StatementUpload from './sections/StatementUpload.jsx'
 export default function ImportPage() {
-  const [recentimports, setRecentImports] = useState(() => {
-    return JSON.parse(localStorage.getItem("recentimports")) || [];
-  });
+  const [recentimports, setRecentImports] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   useEffect(() => {
-    localStorage.setItem("recentimports", JSON.stringify(recentimports));
-  }, [recentimports]);
+    let isMounted = true;
+    async function fetchRecentImports() {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+        if (authError || !user) {
+          console.error("Not signed in:", authError?.message);
+          return;
+        }
+        const { data, error } = await supabase
+          .from("Recent_Import")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
+        if (error) {
+          console.error("Could not fetch recent imports:", error.message);
+          return;
+        }
+        if (isMounted && data) {
+          const formatted = data.map((row) => ({
+            id: row.File_Id,
+            fileId: row.File_Id,
+            filename: row.File_Name,
+            account: row.account,
+            period: row.period,
+            filesize: row.filesize,
+          }));
+          setRecentImports(formatted);
+        }
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    }
+    fetchRecentImports();
+    return () => {
+      isMounted = false;
+    };  
+  }, []);
   return (
     <div className="app-page min-h-screen bg-paper text-ink antialiased">
       <PageHeader />
@@ -21,7 +59,8 @@ export default function ImportPage() {
           <ImportSteps />
         </section>
         <RecentImports recent={recentimports}
-        setRecentImports={setRecentImports} />
+        setRecentImports={setRecentImports}
+        isLoading={isLoading} />
       </main>
       <PageFooter />
     </div>

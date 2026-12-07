@@ -1,6 +1,7 @@
 import PageHeader from '../components/layout/PageHeader.jsx'
 import { supabase } from '../lib/supabase.js'
 import { useEffect, useState } from 'react'
+import Papa from "papaparse";
 import { applyAppearancePreferences, DEFAULT_APPEARANCE_PREFERENCES, readAppearancePreferences, saveAppearancePreferences } from '../utils/appearancePreferences.js'
 const Toggle = ({ label, description, checked = true, onChange }) => (
   <label className="settings-option">
@@ -40,10 +41,45 @@ export default function SettingsPage() {
   const hasUnsavedChanges = hasSupabaseChanges || appearanceIsDirty
   const [isSavingSettings, setIsSavingSettings] = useState(false);
   const [newcat, setnewcat] = useState("");
+  const [isdownloading, setIsdownloading] = useState(false);
+  async function exportCSV() {
+    setIsdownloading(true);
+    try {
+      const { data: { user }, error: userError } =
+        await supabase.auth.getUser();
+      if (userError || !user) {
+        console.error("User not authenticated");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user.id);
+      if (error) {
+        console.error("Error fetching transactions:", error);
+        return;
+      }
+      if (!data || data.length === 0) {
+        return;
+      }
+      const csv = Papa.unparse(data);
+      const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "RupeeFlow-transactions.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsdownloading(false);
+    }
+  }
   const budgetchange = (e) => {
     setMonthlybudget(e.target.value);
   }
-
     async function duplic() {
       const { data: { user }, error: authError } =
         await supabase.auth.getUser();
@@ -125,6 +161,26 @@ export default function SettingsPage() {
    if (error) return console.error(error);
    setCategories(Array.isArray(data?.user_category) ? data.user_category : []);
  }
+  const deleteall = async () => {
+    const {data: { user},error: transactionError } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("user_id", user.id);
+    
+    if (transactionError) {
+      console.error(transactionError);
+      return;
+    }
+    const { error: fileError } = await supabase
+      .from("Recent_Import")
+      .delete()
+      .eq("user_id", user.id);
+    
+    if (fileError) {
+      console.error(fileError);
+      return;
+    }
+  }
   const storecat = async () => {
     const name = newcat.trim();
     if (!name || categories.some((category) => category.name?.trim().toLowerCase() === name.toLowerCase())) return;
@@ -232,7 +288,7 @@ export default function SettingsPage() {
             </div>
           </section>
 
-          <section className="settings-panel" aria-labelledby="settings-alerts-title">
+          <section className="settings-panel settings-alerts" aria-labelledby="settings-alerts-title">
             <div className="settings-panel-heading"><div><span className="settings-kicker">Alerts</span><h2 id="settings-alerts-title">When RupeeFlow speaks up</h2></div></div>
             <div className="settings-options">
               <Toggle label="Budget alerts" description="Tell me when I’m close to my monthly budget." checked={alertPreferences.budgetAlertsEnabled} onChange={(event) => setAlertPreferences((current) => ({ ...current, budgetAlertsEnabled: event.target.checked }))} />
@@ -241,20 +297,18 @@ export default function SettingsPage() {
             </div>
           </section>
 
-          <section className="settings-panel" aria-labelledby="settings-appearance-title">
+          <section className="settings-panel settings-appearance" aria-labelledby="settings-appearance-title">
             <div className="settings-panel-heading"><div><span className="settings-kicker">Appearance</span><h2 id="settings-appearance-title">How it looks on this device</h2></div></div>
             <div className="settings-options">
               <Segmented label="Theme" options={['System', 'Light', 'Dark']} selected={appearancePreferences.theme} onSelect={(theme) => setAppearancePreferences((current) => ({ ...current, theme }))} />
-              <Segmented label="Journal density" options={['Roomy', 'Compact']} selected={appearancePreferences.journalDensity} onSelect={(journalDensity) => setAppearancePreferences((current) => ({ ...current, journalDensity }))} />
-              <div className="settings-option"><span className="settings-option-copy"><strong>Explore compares with</strong><small>The baseline for “lighter month than usual.”</small></span><Segmented label="Explore comparison" options={['Last month', '4-month avg']} selected={appearancePreferences.exploreComparison} onSelect={(exploreComparison) => setAppearancePreferences((current) => ({ ...current, exploreComparison }))} /></div>
             </div>
           </section>
 
           <section className="settings-panel settings-data" aria-labelledby="settings-data-title">
             <div className="settings-panel-heading"><div><span className="settings-kicker">Your data</span><h2 id="settings-data-title">Keep it, move it, or clear it</h2></div></div>
             <div className="settings-privacy-note"><strong>Your money stays yours.</strong><span>Export your entries or delete them whenever you like.</span></div>
-            <div className="settings-option"><span className="settings-option-copy"><strong>Export entries</strong><small>Download everything as a CSV file.</small></span><button className="settings-secondary-button" type="button">Export CSV</button></div>
-            <div className="settings-option"><span className="settings-option-copy"><strong>Delete all entries</strong><small>Removes every transaction. Categories and settings stay.</small></span><button className="settings-danger-button" type="button">Delete entries</button></div>
+            <div className="settings-option"><span className="settings-option-copy"><strong>Export entries</strong><small>Download everything as a CSV file.</small></span><button className="settings-secondary-button" onClick={exportCSV} disabled={isdownloading} type="button">{isdownloading ? 'Exporting…' : 'Export CSV'}</button></div>
+            <div className="settings-option"><span className="settings-option-copy"><strong>Delete all entries</strong><small>Removes every transaction. Categories and settings stay.</small></span><button onClick={deleteall} className="settings-danger-button" type="button">Delete entries</button></div>
           </section>
         </div>
         {hasUnsavedChanges && <div className="settings-unsaved-bar" role="status"><span>You have unsaved settings changes.</span><div><button type="button" className="settings-cancel" disabled={isSavingSettings} onClick={() => { setMonthlybudget(savedBudget); setSkipdulp(savedSkipDuplicates); setDefaultSource(savedDefaultSource); setAlertPreferences({ ...savedAlertPreferences }); setAppearancePreferences({ ...savedAppearancePreferences }); }}>Cancel</button><button className="settings-save" type="button" disabled={isSavingSettings} onClick={saveSettings}>{isSavingSettings ? 'Saving…' : 'Save changes'} <span aria-hidden="true">→</span></button></div></div>}

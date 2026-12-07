@@ -36,7 +36,7 @@ export function applyAppearancePreferences(preferences) {
     : preferences.theme.toLowerCase()
 
   document.documentElement.dataset.theme = resolvedTheme
-  document.documentElement.dataset.journalDensity = preferences.journalDensity.toLowerCase()
+  delete document.documentElement.dataset.journalDensity
   document.documentElement.dataset.exploreComparison = preferences.exploreComparison === 'Last month'
     ? 'last-month'
     : 'four-month-average'

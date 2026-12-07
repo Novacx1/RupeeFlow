@@ -79,7 +79,6 @@ function mapCsvRows(rows, headers) {
     };
   });
 }
-//this is for the whoosh sound effect generated
 function playImportWhoosh() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
@@ -113,7 +112,7 @@ function playImportWhoosh() {
     source.stop(startTime + duration);
     source.onended = () => context.close();
   } catch {
-    // Keep file reading functional when audio is unavailable or blocked.
+    return;
   }
 }
 export default function StatementUpload({setrecenentupload}) {  
@@ -123,7 +122,6 @@ export default function StatementUpload({setrecenentupload}) {
   const [isReading, setIsReading] = useState(false);
   const [uploadError, setUploadError] = useState('');
  
- //here the func handling upload  
 async function readStatement(file, {keepReviewOpen = false } = {}) {
     if (!file) return;
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
@@ -236,7 +234,6 @@ function handleDrop(event) {
 }
 function handleFileChange(event) {
   handleFileUpload(event.target.files?.[0]);
-  // Allow selecting the same file again
   event.target.value = '';
 }
   return (

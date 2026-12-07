@@ -51,11 +51,18 @@ function getTransactionDirection(transactions) {
     : "income";
 }
 
+function normalizeDate(value) {
+  const text = String(value || "").trim();
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text.toLowerCase().replace(/,/g, "");
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+}
+
 function getTransactionKey(transaction) {
-  const date = String(transaction.date || "")
-    .trim()
-    .toLowerCase()
-    .replace(/,/g, "");
+  const date = normalizeDate(transaction.date);
   const description = String(transaction.description || "")
     .trim()
     .toLowerCase()
@@ -87,14 +94,12 @@ export default function ReviewTransactions({
 }) {
   const categories = useUserCategories();
   
-  console.log("here we are ")
-  console.log(transactions[fileId]);  
   const [all, setAll] = useState(transactions[fileId] || []);
   useEffect(() => {
     setAll(transactions[fileId] || []);
   }, [transactions, fileId]);
   const [selection, setselection] = useState("All");
-  const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "" : account);
+  const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "UPI" : account);
   const [customAccount, setCustomAccount] = useState("");
   const [journalTransactions, setJournalTransactions] = useState([]);
   useEffect(() => {
@@ -201,20 +206,19 @@ export default function ReviewTransactions({
   async function addimport() {
     const { data, error: signedinerror } = await supabase.auth.getUser();
       if (signedinerror || !data?.user) {
-        alert("You arent signed in!");
         return;
       }
       const user = data.user;
-      if (!resolvedAccount) return;
+      if (!resolvedAccount || !readyTransactions.length) return;
       const rows = readyTransactions.map((transaction) => ({
         user_id: user.id,
         date: transaction.date,
         description: transaction.description,
         amount: Math.abs(Number(transaction.amount)),
         direction: transaction.direction,
-        category: transaction.category || null,
+        Category: transaction.category || null,
+        File_Id:fileId,
       }));
-    
       const { error } = await supabase
         .from("transactions")
         .insert(rows);
@@ -222,7 +226,7 @@ export default function ReviewTransactions({
         console.error("Could not save transactions:", error.message);
         return;
       }
-      const fileTransactions = readyTransactions.map((transaction) => ({
+        const fileTransactions = readyTransactions.map((transaction) => ({
         ...transaction,
         fileId,
         account: resolvedAccount,
@@ -231,8 +235,6 @@ export default function ReviewTransactions({
         ...journalTransactions,
         ...fileTransactions,
       ];
-      console.log("the transaction finalized ");
-      console.log(finalizedTransactions);
       localStorage.setItem("transactions", JSON.stringify(finalizedTransactions));
       setJournalTransactions(finalizedTransactions);
     
@@ -243,10 +245,24 @@ export default function ReviewTransactions({
         account: resolvedAccount,
         period,
         filesize: fileSize,
-      };
+    };
+      const { error: importerror } = await supabase
+        .from("Recent_Import")
+        .insert({
+          File_Id: fileId,
+          File_Name: fileName,
+          account: resolvedAccount,
+          period,
+          filesize: String(fileSize),
+          user_id: user.id,
+        });
+      if (importerror) {
+        console.error("Could not save import:", importerror.message);
+        return;
+      }
       setRecentImports((previous) => [...previous, importEntry]);
       onClose?.();
-  }
+  } 
   const replaceInputRef = useRef(null);
   return (
     <div className="review-screen">

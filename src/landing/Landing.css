@@ -18,11 +18,17 @@
   background: var(--paper);
 }
 .wordmark {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
   font-size: 21px;
   letter-spacing: -1.1px;
   font-weight: 650;
   text-decoration: none;
   color: var(--ink);
+}
+.wordmark svg {
+  margin-right: 10px;
 }
 .wordmark span {
   color: var(--forest);
@@ -908,7 +914,6 @@
   letter-spacing: .7px;
   text-decoration: none;
 }
-/* Slightly larger supporting type keeps the details comfortable to read. */
 .eyebrow {
   font-size: 11px;
 }
@@ -927,7 +932,6 @@
 .section-lede,.explore-title>p,.import-heading>p,.upload-area p {
   font-size: 14px;
 }
-/* Improve legibility for the smallest supporting labels across the prototype. */
 .preview-date {
   font-size: 9px;
 }
@@ -1047,7 +1051,6 @@
     right: 14%;
   }
 }
-/* Scroll-linked reveals reverse naturally as the page scrolls in either direction. */
 @keyframes reveal-up {
   from {
     opacity: 0;

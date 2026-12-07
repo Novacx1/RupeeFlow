@@ -1,9 +1,8 @@
 import { Link, NavLink, useNavigate } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import RupeeFlowLogo from "../brand/RupeeFlowLogo.jsx";
 
-// PageHeader is mounted separately by each route. Keep the resolved name in
-// this module so route changes don't briefly replace it with the fallback.
 let cachedProfile = { userId: null, name: "" };
 
 export default function PageHeader({ dark = false }) {
@@ -94,6 +93,7 @@ export default function PageHeader({ dark = false }) {
           to="/"
           aria-label="RupeeFlow home"
         >
+          <RupeeFlowLogo size={26} />
           rupeeflow<span>.</span>
         </Link>
         <nav

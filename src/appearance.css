@@ -167,7 +167,6 @@
   --explore-line: #393c36;
 }
 
-/* Landing page: use the app palette and keep every reveal fully legible. */
 :root[data-theme="dark"] .site-shell {
   background: var(--paper);
   color: var(--ink);
@@ -332,7 +331,6 @@
   color: #b1b3a9;
 }
 
-/* Import: give the drop area the same quiet, ink-dark surface as the app. */
 :root[data-theme="dark"] .upload-zone {
   border-color: rgb(120 169 141 / 48%);
   background:
@@ -405,7 +403,6 @@
   color: #c1c5bc;
 }
 
-/* Profile: layered charcoal cards with clear hover/focus feedback. */
 :root[data-theme="dark"] .profile-page-heading h1,
 :root[data-theme="dark"] .profile-page-heading .eyebrow,
 :root[data-theme="dark"] .profile-account-name h2,
@@ -561,7 +558,6 @@
   color: #f0b2a7;
 }
 
-/* Journal controls have their own light surface styles outside the shared tokens. */
 :root[data-theme="dark"] .entry-form {
   border-color: rgb(238 237 231 / 15%);
   background: #20231f;
@@ -650,7 +646,6 @@
   color: #a9d2b8;
 }
 
-/* Explore: restore contrast for hard-coded light-theme headings and labels. */
 :root[data-theme="dark"] .explore-title-row h1,
 :root[data-theme="dark"] .fingerprint-category,
 :root[data-theme="dark"] .fingerprint-footer b,
@@ -663,6 +658,7 @@
 :root[data-theme="dark"] .fingerprint-category small,
 :root[data-theme="dark"] .category-row-heading em,
 :root[data-theme="dark"] .explore-empty-note,
+:root[data-theme="dark"] .explore-empty-copy,
 :root[data-theme="dark"] .month-selectors button,
 :root[data-theme="dark"] .month-selectors b,
 :root[data-theme="dark"] .rotating-insight p,
@@ -682,6 +678,16 @@
 
 :root[data-theme="dark"] .fingerprint-footer .comparison-value {
   color: #8fbea0;
+}
+
+:root[data-theme="dark"] .explore-import-button {
+  background: #315f46;
+  color: #f5f3ed;
+}
+
+:root[data-theme="dark"] .explore-import-button:hover,
+:root[data-theme="dark"] .explore-import-button:focus-visible {
+  background: #3d7357;
 }
 
 :root[data-theme="dark"] .weekly-category-chart .recharts-cartesian-axis-tick-value,
