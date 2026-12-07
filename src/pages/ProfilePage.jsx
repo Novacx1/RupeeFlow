@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import PageHeader from "../components/layout/PageHeader.jsx";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase.js";
@@ -28,6 +28,7 @@ function ProfileRow({ icon, title, detail, children, danger = false }) {
 }
 
 export default function ProfilePage() {
+  const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [usernameStatus, setUsernameStatus] = useState("");
@@ -57,7 +58,6 @@ export default function ProfilePage() {
         return;
       }
 
-      // Older signups stored the display name under `name`.
       setUsername(user?.user_metadata?.username ?? user?.user_metadata?.name ?? "");
       setEmail(user?.email ?? "");
     }
@@ -128,7 +128,6 @@ export default function ProfilePage() {
     const {data,error} = await supabase.auth.getSession()
     if (error)
     {
-      console.log("Error:", error.message);
       return;
     }
     const userId = data.session?.user.id;
@@ -175,7 +174,9 @@ export default function ProfilePage() {
             <button
               className="profile-edit-button"
               type="button"
-              aria-label="Edit profile"
+              onClick={() => navigate("/journal")}
+              aria-label="Go to Journal"
+              title="Go to Journal"
             >
               ↗
             </button>
@@ -231,22 +232,6 @@ export default function ProfilePage() {
               {usernameStatus && <p role="status" aria-live="polite">{usernameStatus}</p>}
             </form>
           </ProfileRow>
-          {/* <ProfileRow
-            icon="✉"
-            title="Email address"
-            detail="Your sign-in email is kept private."
-          >
-            <label className="profile-detail-field">
-              Email address
-              <input
-                name="email"
-                type="email"
-                value={email}
-                readOnly
-                autoComplete="email"
-              />
-            </label>
-          </ProfileRow> */}
           <ProfileRow
             icon="•••"
             title="Password"
@@ -327,40 +312,6 @@ export default function ProfilePage() {
               Sign out other devices
             </button>
           </ProfileRow>
-          {/* <ProfileRow
-            icon="−"
-            title="Disable account"
-            detail="Pause access to your account. Your data will not be deleted."
-            danger
-          >
-            <p>
-              Your account will be unavailable until you contact support to
-              restore access.
-            </p>
-            <button
-              className="profile-action-button profile-action-danger"
-              type="button"
-            >
-              Disable account
-            </button>
-          </ProfileRow>
-          <ProfileRow
-            icon="×"
-            title="Delete account"
-            detail="Permanently remove your profile, transactions, and imports."
-            danger
-          >
-            <p>
-              This action is permanent. Export your entries from{" "}
-              <Link to="/settings">Settings</Link> before continuing.
-            </p>
-            <button
-              className="profile-action-button profile-action-danger"
-              type="button"
-            >
-              Delete account
-            </button>
-          </ProfileRow> */}
         </div>
 
         <footer className="profile-footer">

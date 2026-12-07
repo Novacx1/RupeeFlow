@@ -51,7 +51,6 @@ function getTransactionDirection(transactions) {
     : "income";
 }
 
-// change made by me
 function normalizeDate(value) {
   const text = String(value || "").trim();
   const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -64,7 +63,6 @@ function normalizeDate(value) {
 
 function getTransactionKey(transaction) {
   const date = normalizeDate(transaction.date);
-// change made by me
   const description = String(transaction.description || "")
     .trim()
     .toLowerCase()
@@ -96,14 +94,12 @@ export default function ReviewTransactions({
 }) {
   const categories = useUserCategories();
   
-  console.log("here we are ")
-  console.log(transactions[fileId]);  
   const [all, setAll] = useState(transactions[fileId] || []);
   useEffect(() => {
     setAll(transactions[fileId] || []);
   }, [transactions, fileId]);
   const [selection, setselection] = useState("All");
-  const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "" : account);
+  const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "UPI" : account);
   const [customAccount, setCustomAccount] = useState("");
   const [journalTransactions, setJournalTransactions] = useState([]);
   useEffect(() => {
@@ -210,13 +206,10 @@ export default function ReviewTransactions({
   async function addimport() {
     const { data, error: signedinerror } = await supabase.auth.getUser();
       if (signedinerror || !data?.user) {
-        alert("You arent signed in!");
         return;
       }
       const user = data.user;
-      // change made by me
       if (!resolvedAccount || !readyTransactions.length) return;
-      // change made by me
       const rows = readyTransactions.map((transaction) => ({
         user_id: user.id,
         date: transaction.date,
@@ -242,8 +235,6 @@ export default function ReviewTransactions({
         ...journalTransactions,
         ...fileTransactions,
       ];
-      console.log("the transaction finalized ");
-      console.log(finalizedTransactions);
       localStorage.setItem("transactions", JSON.stringify(finalizedTransactions));
       setJournalTransactions(finalizedTransactions);
     

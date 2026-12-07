@@ -3,6 +3,7 @@ import {useState,useEffect} from 'react'
 import AuthArtwork from './AuthArtwork.jsx'
 import './login.css'
 import { supabase } from '../lib/supabase.js'
+import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
 
 export default function Signup() {
   const [name, setName] = useState("");
@@ -48,7 +49,7 @@ export default function Signup() {
   return (
     <main className="auth-layout min-h-screen bg-paper text-ink">
       <section className="auth-form-side flex flex-col">
-        <a className="auth-logo font-semibold tracking-tight" href="/" aria-label="RupeeFlow home">rupeeflow<span>.</span></a>
+        <a className="auth-logo font-semibold tracking-tight" href="/" aria-label="RupeeFlow home"><RupeeFlowLogo size={24} />rupeeflow<span>.</span></a>
         <div className="auth-form-wrap signup-form-wrap">
           <p className="auth-eyebrow">A clearer relationship with money</p>
           <h1>Make room for clarity.</h1>

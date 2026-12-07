@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import AuthArtwork from './AuthArtwork.jsx'
 import { supabase } from '../lib/supabase.js'
 import './login.css'
+import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('')
@@ -44,7 +45,7 @@ export default function ResetPassword() {
   return (
     <main className="auth-layout min-h-screen bg-paper text-ink">
       <section className="auth-form-side flex flex-col">
-        <Link className="auth-logo font-semibold tracking-tight" to="/" aria-label="RupeeFlow home">rupeeflow<span>.</span></Link>
+        <Link className="auth-logo font-semibold tracking-tight" to="/" aria-label="RupeeFlow home"><RupeeFlowLogo size={24} />rupeeflow<span>.</span></Link>
         <div className="auth-form-wrap">
           <p className="auth-eyebrow">One last step</p>
           <h1>Choose a new password.</h1>

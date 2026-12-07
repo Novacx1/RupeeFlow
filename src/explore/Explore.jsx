@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import {
   Bar,
   BarChart,
-  CartesianGrid,
   Cell,
   Pie,
   PieChart,
@@ -101,6 +101,7 @@ export default function Explore() {
     [savedCategories],
   )
   const [transactions, setTransactions] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
   const [windowStart, setWindowStart] = useState(INITIAL_MONTH_WINDOW)
   const [selectedMonthKey, setSelectedMonthKey] = useState(INITIAL_MONTH_WINDOW + MONTH_WINDOW - 1)
   const [selectedCategory, setSelectedCategory] = useState('')
@@ -118,29 +119,33 @@ export default function Explore() {
   useEffect(() => {
     let active = true
     const refreshTransactions = async () => {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser()
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser()
 
-      if (authError || !user) {
-        if (authError) console.error('Could not get the signed-in user:', authError.message)
-        if (active) setTransactions([])
-        return
+        if (authError || !user) {
+          if (authError) console.error('Could not get the signed-in user:', authError.message)
+          if (active) setTransactions([])
+          return
+        }
+
+        const { data, error } = await supabase
+          .from('transactions')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('date', { ascending: false })
+
+        if (error) {
+          console.error('Could not fetch Explore transactions:', error.message)
+          return
+        }
+
+        if (active) setTransactions(data ?? [])
+      } finally {
+        if (active) setIsLoading(false)
       }
-
-      const { data, error } = await supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
-
-      if (error) {
-        console.error('Could not fetch Explore transactions:', error.message)
-        return
-      }
-
-      if (active) setTransactions(data ?? [])
     }
 
     refreshTransactions()
@@ -311,137 +316,153 @@ export default function Explore() {
           </div>
         </div>
 
-        <section className="explore-card fingerprint-card">
-          <div className="fingerprint-heading">
-            <div>
-              <p className="explore-eyebrow">YOUR SPENDING FINGERPRINT</p>
-              <h2>{new Date(selectedYear, selectedMonth).toLocaleString('en-US', { month: 'long' })}, at a glance</h2>
-            </div>
-            <span className="transaction-count">BASED ON {overview.count} TRANSACTIONS</span>
-          </div>
-          <div className="fingerprint-content">
-            <div className="fingerprint-donut">
-              {overview.total > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={overview.pieData} dataKey="amount" nameKey="name" innerRadius="65%" outerRadius="88%" paddingAngle={1} stroke="none">
-                      {overview.pieData.map((category) => <Cell key={category.name} fill={category.color} />)}
-                    </Pie>
-                    <Tooltip content={<ChartTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : <div className="chart-empty">No spending<br />recorded</div>}
-              {overview.total > 0 && (
-                <div className="donut-center"><span>THIS MONTH</span><strong>{MONEY(overview.total)}</strong></div>
-              )}
-            </div>
-            <div className="fingerprint-categories">
-              {overview.categories.map((category) => (
-                <button
-                  className={`fingerprint-category${activeCategory === category.name ? ' active' : ''}`}
-                  key={category.name}
-                  onClick={() => setSelectedCategory(category.name)}
-                  type="button"
-                >
-                  <span className="category-row-heading"><i style={{ background: category.color }} />{category.name}<b>{MONEY(category.amount)}</b><em>{overview.total ? `${Math.round(category.amount / overview.total * 100)}%` : '0%'}</em></span>
-                  <span className="category-track"><i style={{ width: `${overview.total ? category.amount / overview.total * 100 : 0}%`, background: category.color }} /></span>
-                  {activeCategory === category.name && <small>{category.name === overview.largestCategory?.name ? 'Your usual biggest category, by a little.' : 'A closer look at this category.'}</small>}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="fingerprint-footer">
-            <span>THE REST&nbsp; <b>{MONEY(overview.restAmount)}</b> across other categories</span>
-            <span>Compared with {comparisonLabel}&nbsp; <b className="comparison-value">{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</b></span>
-          </div>
-        </section>
-
-        <div className="explore-grid">
-          <section className="explore-card category-detail-card">
-            <p className="explore-eyebrow">CLOSER LOOK</p>
-            <h2>{activeCategory}</h2>
-            <div className="category-detail-total">{MONEY(activeCategoryTotal)}</div>
-            <p className="category-detail-copy">
-              {overview.total
-                ? `${categoryShare}% of what you spent in ${activeMonth}.${overview.categoryChange == null ? ' No previous-month data to compare.' : ` ${Math.abs(Math.round(overview.categoryChange))}% ${overview.categoryChange > 0 ? 'more' : 'less'} than the previous month.`}`
-                : `Your ${activeMonth} category details will appear here after transactions are added.`}
+        {isLoading ? (
+          <section className="explore-card explore-empty-card" aria-label="Loading spending">
+            <p className="explore-eyebrow">YOUR SPENDING FINGERPRINT</p>
+            <h2>Loading your spending…</h2>
+          </section>
+        ) : overview.total === 0 ? (
+          <section className="explore-card explore-empty-card" aria-label="No spending recorded">
+            <p className="explore-eyebrow">YOUR SPENDING FINGERPRINT</p>
+            <h2>No spending recorded for {new Date(selectedYear, selectedMonth).toLocaleString('en-US', { month: 'long', year: 'numeric' })}</h2>
+            <p className="explore-empty-copy">
+              Import a bank or UPI statement to view your spending breakdown, weekly rhythm, and insights.
             </p>
-            <div className="weekly-category-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={overview.weeks} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
-                  <XAxis dataKey="week" tickFormatter={(_, index) => `Week ${index + 1}`} tickLine={false} axisLine={false} />
-                  <YAxis hide />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
-                  <Bar dataKey="amount" name={activeCategory} fill={overview.categories.find((item) => item.name === activeCategory)?.color || '#609a7b'} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="merchant-list">
-              {overview.merchants.filter((merchant) => merchant.category === activeCategory).slice(0, 5).map((merchant) => (
-                <div key={merchant.name}><span>{merchant.name}</span><strong>{MONEY(merchant.amount)}</strong></div>
-              ))}
-              {!focusedTransactions.length && <p className="explore-empty-note">No transactions in this category yet.</p>}
-            </div>
+            <Link className="explore-import-button" to="/import">
+              Import statement <span aria-hidden="true">→</span>
+            </Link>
           </section>
-
-          <section className="explore-card rhythm-card">
-            <p className="explore-eyebrow">WEEKLY RHYTHM</p>
-            <h2>{overview.biggestDay.amount ? `You spend most on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][(overview.weekdays.findIndex((day) => day.day === overview.biggestDay.day) + 1) % 7]}` : 'Your week, in view'}</h2>
-            <div className="rhythm-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={overview.weekdays} margin={{ top: 18, right: 2, bottom: 0, left: 2 }}>
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} />
-                  <YAxis hide />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
-                  <Bar dataKey="amount" name="Spending" radius={[4, 4, 0, 0]}>
-                    {overview.weekdays.map((day) => <Cell key={day.day} fill={day.day === overview.biggestDay.day && day.amount > 0 ? (overview.categories[0]?.color || '#609a7b') : '#707368'} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <article className="rotating-insight" key={insightIndex} aria-live="polite">
-              <span>{insights[insightIndex].label}</span>
-              <h3>{insights[insightIndex].title}</h3>
-              <p>{insights[insightIndex].detail}</p>
-            </article>
-          </section>
-
-          <section className="explore-card four-month-card">
-            <p className="explore-eyebrow">FOUR MONTHS</p>
-            <h2>Tap a month to explore it</h2>
-            <div className="four-month-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={overview.fourMonthTotals} margin={{ top: 14, right: 0, bottom: 0, left: 0 }}>
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                  <YAxis hide />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
-                  {categoryNames.map((category, index) => (
-                    <Bar key={category} dataKey={category} stackId="total" fill={CATEGORY_COLORS[category] || ['#609a7b', '#d0a177', '#929b89', '#73766c', '#454841'][index % 5]} />
+        ) : (
+          <>
+            <section className="explore-card fingerprint-card">
+              <div className="fingerprint-heading">
+                <div>
+                  <p className="explore-eyebrow">YOUR SPENDING FINGERPRINT</p>
+                  <h2>{new Date(selectedYear, selectedMonth).toLocaleString('en-US', { month: 'long' })}, at a glance</h2>
+                </div>
+                <span className="transaction-count">BASED ON {overview.count} TRANSACTIONS</span>
+              </div>
+              <div className="fingerprint-content">
+                <div className="fingerprint-donut">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={overview.pieData} dataKey="amount" nameKey="name" innerRadius="65%" outerRadius="88%" paddingAngle={1} stroke="none">
+                        {overview.pieData.map((category) => <Cell key={category.name} fill={category.color} />)}
+                      </Pie>
+                      <Tooltip content={<ChartTooltip />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="donut-center"><span>THIS MONTH</span><strong>{MONEY(overview.total)}</strong></div>
+                </div>
+                <div className="fingerprint-categories">
+                  {overview.categories.map((category) => (
+                    <button
+                      className={`fingerprint-category${activeCategory === category.name ? ' active' : ''}`}
+                      key={category.name}
+                      onClick={() => setSelectedCategory(category.name)}
+                      type="button"
+                    >
+                      <span className="category-row-heading"><i style={{ background: category.color }} />{category.name}<b>{MONEY(category.amount)}</b><em>{overview.total ? `${Math.round(category.amount / overview.total * 100)}%` : '0%'}</em></span>
+                      <span className="category-track"><i style={{ width: `${overview.total ? category.amount / overview.total * 100 : 0}%`, background: category.color }} /></span>
+                      {activeCategory === category.name && <small>{category.name === overview.largestCategory?.name ? 'Your usual biggest category, by a little.' : 'A closer look at this category.'}</small>}
+                    </button>
                   ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="month-selectors">
-              {overview.fourMonthTotals.map((month) => (
-                <button className={month.month === activeMonth ? 'active' : ''} key={month.month} onClick={() => changeMonth(month.key)} type="button">
-                  <b>{MONEY(month.total)}</b>
-                  <span>{month.month}</span>
-                </button>
-              ))}
-            </div>
-          </section>
+                </div>
+              </div>
+              <div className="fingerprint-footer">
+                <span>THE REST&nbsp; <b>{MONEY(overview.restAmount)}</b> across other categories</span>
+                <span>Compared with {comparisonLabel}&nbsp; <b className="comparison-value">{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</b></span>
+              </div>
+            </section>
 
-          <section className="explore-card quick-facts-card">
-            <p className="explore-eyebrow">QUICK FACTS</p>
-            <h2>{overview.comparison == null ? 'A clearer view starts here' : overview.comparison <= 0 ? 'A lighter month than usual' : 'A fuller month than usual'}</h2>
-            <dl>
-              <div><dt>Per transaction</dt><dd>{MONEY(transactionMean)}</dd></div>
-              <div><dt>Per day</dt><dd>{MONEY(dailyMean)}</dd></div>
-              <div><dt>Biggest category</dt><dd>{overview.total ? overview.largestCategory.name : '—'}</dd></div>
-              <div><dt>Vs {comparisonMode === 'Last month' ? comparisonLabel : 'your 4-month average'}</dt><dd>{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</dd></div>
-            </dl>
-          </section>
-        </div>
+            <div className="explore-grid">
+              <section className="explore-card category-detail-card">
+                <p className="explore-eyebrow">CLOSER LOOK</p>
+                <h2>{activeCategory}</h2>
+                <div className="category-detail-total">{MONEY(activeCategoryTotal)}</div>
+                <p className="category-detail-copy">
+                  {overview.total
+                    ? `${categoryShare}% of what you spent in ${activeMonth}.${overview.categoryChange == null ? ' No previous-month data to compare.' : ` ${Math.abs(Math.round(overview.categoryChange))}% ${overview.categoryChange > 0 ? 'more' : 'less'} than the previous month.`}`
+                    : `Your ${activeMonth} category details will appear here after transactions are added.`}
+                </p>
+                <div className="weekly-category-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview.weeks} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                      <XAxis dataKey="week" tickFormatter={(_, index) => `Week ${index + 1}`} tickLine={false} axisLine={false} />
+                      <YAxis hide />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
+                      <Bar dataKey="amount" name={activeCategory} fill={overview.categories.find((item) => item.name === activeCategory)?.color || '#609a7b'} radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="merchant-list">
+                  {overview.merchants.filter((merchant) => merchant.category === activeCategory).slice(0, 5).map((merchant) => (
+                    <div key={merchant.name}><span>{merchant.name}</span><strong>{MONEY(merchant.amount)}</strong></div>
+                  ))}
+                  {!focusedTransactions.length && <p className="explore-empty-note">No transactions in this category yet.</p>}
+                </div>
+              </section>
+
+              <section className="explore-card rhythm-card">
+                <p className="explore-eyebrow">WEEKLY RHYTHM</p>
+                <h2>{overview.biggestDay.amount ? `You spend most on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][(overview.weekdays.findIndex((day) => day.day === overview.biggestDay.day) + 1) % 7]}` : 'Your week, in view'}</h2>
+                <div className="rhythm-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview.weekdays} margin={{ top: 18, right: 2, bottom: 0, left: 2 }}>
+                      <XAxis dataKey="day" tickLine={false} axisLine={false} />
+                      <YAxis hide />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
+                      <Bar dataKey="amount" name="Spending" radius={[4, 4, 0, 0]}>
+                        {overview.weekdays.map((day) => <Cell key={day.day} fill={day.day === overview.biggestDay.day && day.amount > 0 ? (overview.categories[0]?.color || '#609a7b') : '#707368'} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <article className="rotating-insight" key={insightIndex} aria-live="polite">
+                  <span>{insights[insightIndex].label}</span>
+                  <h3>{insights[insightIndex].title}</h3>
+                  <p>{insights[insightIndex].detail}</p>
+                </article>
+              </section>
+
+              <section className="explore-card four-month-card">
+                <p className="explore-eyebrow">FOUR MONTHS</p>
+                <h2>Tap a month to explore it</h2>
+                <div className="four-month-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview.fourMonthTotals} margin={{ top: 14, right: 0, bottom: 0, left: 0 }}>
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} />
+                      <YAxis hide />
+                      <Tooltip content={<ChartTooltip />} cursor={{ fill: '#282a26' }} />
+                      {categoryNames.map((category, index) => (
+                        <Bar key={category} dataKey={category} stackId="total" fill={CATEGORY_COLORS[category] || ['#609a7b', '#d0a177', '#929b89', '#73766c', '#454841'][index % 5]} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="month-selectors">
+                  {overview.fourMonthTotals.map((month) => (
+                    <button className={month.month === activeMonth ? 'active' : ''} key={month.month} onClick={() => changeMonth(month.key)} type="button">
+                      <b>{MONEY(month.total)}</b>
+                      <span>{month.month}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="explore-card quick-facts-card">
+                <p className="explore-eyebrow">QUICK FACTS</p>
+                <h2>{overview.comparison == null ? 'A clearer view starts here' : overview.comparison <= 0 ? 'A lighter month than usual' : 'A fuller month than usual'}</h2>
+                <dl>
+                  <div><dt>Per transaction</dt><dd>{MONEY(transactionMean)}</dd></div>
+                  <div><dt>Per day</dt><dd>{MONEY(dailyMean)}</dd></div>
+                  <div><dt>Biggest category</dt><dd>{overview.total ? overview.largestCategory.name : '—'}</dd></div>
+                  <div><dt>Vs {comparisonMode === 'Last month' ? comparisonLabel : 'your 4-month average'}</dt><dd>{overview.comparison == null ? '—' : `${overview.comparison > 0 ? '↑' : '↓'} ${Math.abs(Math.round(overview.comparison))}%`}</dd></div>
+                </dl>
+              </section>
+            </div>
+          </>
+        )}
       </main>
     </div>
   )

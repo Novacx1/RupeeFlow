@@ -1,41 +1,44 @@
 import { translate } from 'pdf-lib';
-import { useEffect } from 'react';
+import { useState,useEffect } from 'react';
 import { Link } from 'react-router'
 import { supabase } from '../../lib/supabase';
-export default function RecentImports({ recent = [], setRecentImports }) {
-   let isMounted = false;
+export default function RecentImports({ recent = [], setRecentImports, isLoading = false }) {
+  const [isMouted, setisMouted] = useState(false);
   async function handledelete(fileId) {
-    isMounted = true;
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      console.error("Not signed in:", authError?.message);
-      return;
+    setisMouted(true);
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error("Not signed in:", authError?.message);
+        return;
+      }
+      const { error: txError } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("File_Id", fileId);
+      if (txError) {
+        console.error("Could not delete transactions:", txError.message);
+        return;
+      }
+      const { error: importError } = await supabase
+        .from("Recent_Import")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("File_Id", fileId);
+      if (importError) {
+        console.error("Could not delete recent import:", importError.message);
+        return;
+      }
+      setRecentImports((currentImports) =>
+        currentImports.filter((item) => item.id !== fileId && item.fileId !== fileId)
+      );
+    } finally {
+      setisMouted(false);
     }
-    const { error: txError } = await supabase
-      .from("transactions")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("File_Id", fileId);
-    if (txError) {
-      console.error("Could not delete transactions:", txError.message);
-      return;
-    }
-    const { error: importError } = await supabase
-      .from("Recent_Import")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("File_Id", fileId);
-    if (importError) {
-      console.error("Could not delete recent import:", importError.message);
-      return;
-    }
-    setRecentImports((currentImports) =>
-      currentImports.filter((item) => item.id !== fileId && item.fileId !== fileId)
-    );
-    isMounted = false;
   }
   return (
     <section className="connected-accounts border-t border-line pt-8" aria-labelledby="accounts-heading">
@@ -46,7 +49,9 @@ export default function RecentImports({ recent = [], setRecentImports }) {
         </div>
         <span className="quiet-label">{recent.length ? `${recent.length} IMPORT${recent.length === 1 ? '' : 'S'}` : 'IMPORT HISTORY'}</span>
       </div>
-      {recent.length > 0 ? (
+      {isMouted || isLoading ? (
+        <p className="mt-5 border-y border-line py-6 text-center text-sm text-muted">Loading your imports…</p>
+      ) : recent.length > 0 ? (
         <div className="mt-5">
           {recent.map((item, index) => (
             <div
