@@ -1,13 +1,15 @@
 import './login.css'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import AuthArtwork from './AuthArtwork.jsx'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
 
 export default function Login() {
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [successMessage, setSuccessMessage] = useState(() => location.state?.signupMessage || '')
   const [errorMessage, setErrorMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -18,6 +20,7 @@ export default function Login() {
     e.preventDefault()
     if (loading) return
 
+    setSuccessMessage('')
     setErrorMessage('')
     setLoading(true)
     try {
@@ -50,6 +53,7 @@ export default function Login() {
               <input id="login-password" value={password} onChange={handlePassword} name="password" placeholder='Enter your password' type="password" autoComplete="current-password" required />
               <Link className="auth-forgot-link" to="/forgot-password">Forgot password?</Link>
             </div>
+            {successMessage && <p className="auth-message" role="status">{successMessage}</p>}
             {errorMessage && <p className="auth-message auth-message-error" role="alert">{errorMessage}</p>}
             <button type="submit" disabled={loading}>
               {loading ? 'Logging in…' : <>Log in <span aria-hidden="true">→</span></>}

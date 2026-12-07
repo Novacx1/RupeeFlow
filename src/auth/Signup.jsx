@@ -1,11 +1,12 @@
-import { Link } from 'react-router'
-import {useState,useEffect} from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useState } from 'react'
 import AuthArtwork from './AuthArtwork.jsx'
 import './login.css'
 import { supabase } from '../lib/supabase.js'
 import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
 
 export default function Signup() {
+  const navigate = useNavigate()
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,16 +23,21 @@ export default function Signup() {
   const [error, setError] = useState("");
   const handleSignUp = async (e) => {
     e.preventDefault()
+    if (isSigningUp) return
     setisSigningUp(true)
     setError('')
     try {
-      const { error: signUpError } = await supabase.auth.signUp({
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { name } }
       })
       if (signUpError) {
         setError(signUpError.message)
+        return
+      }
+      if (signUpData?.user && Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0) {
+        setError('An account with this email already exists.')
         return
       }
       const { error: insertError } = await supabase
@@ -41,7 +47,14 @@ export default function Signup() {
         setError(insertError.message)
         return
       }
+      if (signUpData?.session) {
+        await supabase.auth.signOut()
+      }
       setPassword('')
+      navigate('/login', {
+        replace: true,
+        state: { signupMessage: 'Account created! Now you can log in.' },
+      })
     } finally {
       setisSigningUp(false)
     }
@@ -54,13 +67,13 @@ export default function Signup() {
           <p className="auth-eyebrow">A clearer relationship with money</p>
           <h1>Make room for clarity.</h1>
           <p className="auth-intro">Create an account to bring your money into perspective.</p>
-          <form className="auth-form">
+          <form className="auth-form" onSubmit={handleSignUp}>
             <label>Your name<input value={name} onChange={handlename} name="name" placeholder='Enter your name' autoComplete="name" required /></label>
-            <label>Email address<input onChange={handleEmail} name="email" placeholder='You know your mail Id right? Right?' type="email" autoComplete="email" required /></label>
-            <label>Password<input onChange={handlepas} placeholder='Enter your password' name="password" type="password" autoComplete="new-password" minLength={8} required /><small>Use at least 8 characters.</small></label>
+            <label>Email address<input value={email} onChange={handleEmail} name="email" placeholder='You know your mail Id right? Right?' type="email" autoComplete="email" required /></label>
+            <label>Password<input value={password} onChange={handlepas} placeholder='Enter your password' name="password" type="password" autoComplete="new-password" minLength={8} required /><small>Use at least 8 characters.</small></label>
+            {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
             <button
-              onClick={handleSignUp}
-              type="button"
+              type="submit"
               disabled={isSigningUp}
             >
               {isSigningUp ? 'Creating account...' : <>Create account <span aria-hidden="true">→</span></>}

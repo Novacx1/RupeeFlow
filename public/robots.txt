@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /signup
+Disallow: /journal
+Disallow: /explore
+Disallow: /import
+Disallow: /settings
+Disallow: /profile
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://rupeeflow-zeta.vercel.app/sitemap.xml
