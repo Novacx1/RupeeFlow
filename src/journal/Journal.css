@@ -1,9 +1,7 @@
 .journal-page {
   display: flex;
-  height: 100dvh;
-  min-height: 0;
+  min-height: 100dvh;
   flex-direction: column;
-  overflow: hidden;
   background: #f7f6f1;
   color: #20211f;
   font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, sans-serif;
@@ -14,11 +12,12 @@
 .journal-workspace {
   flex: 1;
   display: grid;
+  width: 100%;
   grid-template-columns: minmax(250px, .8fr) minmax(0, 1.5fr);
+  align-items: start;
   gap: clamp(42px, 7.2vw, 110px);
   max-width: 1500px;
   min-height: 0;
-  height: 0;
   margin: 0 auto;
   padding: 38px clamp(28px, 6.2vw, 86px) 34px;
 }
@@ -308,7 +307,15 @@
   text-align: right;
 }
 
-.journal-activity { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+.journal-activity {
+  position: sticky;
+  top: 114px;
+  display: flex;
+  max-height: max(360px, calc(100dvh - 148px));
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
 
 .entry-form {
   min-height: 46px;
@@ -435,6 +442,7 @@
 @media (max-width: 850px) {
   .journal-page { height: auto; min-height: 100vh; overflow: visible; }
   .journal-workspace { height: auto; min-height: auto; flex: none; grid-template-columns: 1fr; gap: 32px; padding: 24px 22px 30px; }
+  .journal-activity { position: static; max-height: none; }
   .journal-sidebar-heading { margin-bottom: 28px; }
   .sidebar-average { font-size: 52px; }
   .spend-by-day { max-width: 360px; }

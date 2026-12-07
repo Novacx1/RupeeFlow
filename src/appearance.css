@@ -818,7 +818,7 @@
 }
 
 .weekly-note-typed {
-  min-height: 190px;
+  min-height: 128px;
   margin: 23px 0 20px;
   color: #27352b;
   font-family: var(--font-editorial);
@@ -847,6 +847,30 @@
   color: #77796f;
   font-size: .72rem;
   font-style: italic;
+}
+
+.weekly-note-focus {
+  padding: 14px 16px;
+  border: 1px solid rgb(49 95 70 / 16%);
+  border-left: 3px solid #315f46;
+  background: #f5f3ed;
+}
+
+.weekly-note-focus-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #315f46;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.weekly-note-focus p {
+  margin: 0;
+  color: #202921;
+  font-size: .88rem;
+  line-height: 1.55;
 }
 
 .weekly-note-footer { margin-top: 17px; }
@@ -895,6 +919,20 @@
 
 :root[data-theme="dark"] .weekly-note-caret {
   background: #a9d2b8;
+}
+
+:root[data-theme="dark"] .weekly-note-focus {
+  border-color: rgb(120 169 141 / 24%);
+  border-left-color: #78a98d;
+  background: #1b1e1a;
+}
+
+:root[data-theme="dark"] .weekly-note-focus-label {
+  color: #a9d2b8;
+}
+
+:root[data-theme="dark"] .weekly-note-focus p {
+  color: #eeede7;
 }
 
 @media (max-width: 560px) {

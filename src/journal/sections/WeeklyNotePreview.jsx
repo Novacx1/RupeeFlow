@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import scribbleSoundUrl from '../../Audio/freesound_community-scribble-6144.mp3'
 
-const NOTE_TEXT = `Dear journal,\n\nThis week, you made room for the things that mattered. A few small choices added up to a calmer rhythm, and there is no need to get every day perfect.\n\nKeep noticing what feels worth it.\n\nSee you next week,\nRupeeFlow`
+const WEEKLY_NOTE = {
+  kicker: 'WEEKLY NOTE · WEEK 01',
+  title: 'Small habits. Better finances.',
+  metaLeft: 'WEEK 01 · SPENDING AWARENESS',
+  metaRight: '1 MIN READ',
+  body: 'A little awareness of where your money goes makes budgeting feel steadier over time. When you notice everyday patterns early, it gets easier to balance essentials, savings, and flexibility without relying on strict rules.',
+  focusLabel: 'This week’s focus',
+  focusAction: 'Review your transactions and identify one spending pattern you want to understand better.',
+  footer: 'RupeeFlow · Your money, made clearer.',
+}
 
 export default function WeeklyNotePreview({ enabled = true }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -59,18 +68,22 @@ export default function WeeklyNotePreview({ enabled = true }) {
     gainRef.current = gain
   }, [])
 
-  const typeNext = useCallback((index = 0) => {
-    if (!isOpenRef.current || !isTypingRef.current) return
-    if (index >= NOTE_TEXT.length) {
-      isTypingRef.current = false
-      typingTimerRef.current = null
-      setTypedText(NOTE_TEXT)
-      stopLoop()
-      return
+  const startTyping = useCallback(() => {
+    function step(index = 0) {
+      if (!isOpenRef.current || !isTypingRef.current) return
+      if (index >= WEEKLY_NOTE.body.length) {
+        isTypingRef.current = false
+        typingTimerRef.current = null
+        setTypedText(WEEKLY_NOTE.body)
+        stopLoop()
+        return
+      }
+
+      setTypedText(WEEKLY_NOTE.body.slice(0, index + 1))
+      typingTimerRef.current = window.setTimeout(() => step(index + 1), 22 + Math.random() * 25)
     }
 
-    setTypedText(NOTE_TEXT.slice(0, index + 1))
-    typingTimerRef.current = window.setTimeout(() => typeNext(index + 1), 60 + Math.random() * 80)
+    typingTimerRef.current = window.setTimeout(() => step(0), 350)
   }, [stopLoop])
 
   const loadAndPlaySound = useCallback(async (context) => {
@@ -94,7 +107,7 @@ export default function WeeklyNotePreview({ enabled = true }) {
     setIsOpen(true)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       isTypingRef.current = false
-      setTypedText(NOTE_TEXT)
+      setTypedText(WEEKLY_NOTE.body)
       return
     }
     isTypingRef.current = true
@@ -107,13 +120,13 @@ export default function WeeklyNotePreview({ enabled = true }) {
         audioContextRef.current = context
       }
       const resumePromise = context.resume()
-      typingTimerRef.current = window.setTimeout(() => typeNext(0), 350)
+      startTyping()
       await resumePromise
       await loadAndPlaySound(context)
     } catch {
-      if (!typingTimerRef.current) typingTimerRef.current = window.setTimeout(() => typeNext(0), 350)
+      if (!typingTimerRef.current) startTyping()
     }
-  }, [cancelTyping, enabled, loadAndPlaySound, typeNext])
+  }, [cancelTyping, enabled, loadAndPlaySound, startTyping])
   const closeNote = useCallback(() => {
     isOpenRef.current = false
     cancelTyping()
@@ -145,24 +158,26 @@ export default function WeeklyNotePreview({ enabled = true }) {
         onClick={showNote}
         aria-label={enabled ? 'Show this week’s note' : 'Weekly note is turned off in Settings'}
       >
-        <span className="journal-weekly-note-kicker">A NOTE FOR YOUR WEEK</span>
-        <strong>{enabled ? 'A little room to reflect.' : 'Weekly note is off.'}</strong>
+        <span className="journal-weekly-note-kicker">{WEEKLY_NOTE.kicker}</span>
+        <strong>{enabled ? WEEKLY_NOTE.title : 'Weekly note is off.'}</strong>
         <span className="journal-weekly-note-action">{enabled ? 'Show note' : 'Turn it on in Settings'} <i aria-hidden="true">↗</i></span>
       </button>
       {isOpen && <div className="weekly-note-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeNote() }}>
         <section className="weekly-note-dialog" role="dialog" aria-modal="true" aria-labelledby="weekly-note-title">
           <button className="weekly-note-close" type="button" aria-label="Close weekly note" onClick={closeNote}>×</button>
           <header className="weekly-note-heading">
-            <span className="settings-kicker">Your weekly note · 01</span>
-            <h2 id="weekly-note-title">A little room to reflect.</h2>
-            <p>A quiet moment with your week.</p>
+            <span className="settings-kicker">{WEEKLY_NOTE.kicker}</span>
+            <h2 id="weekly-note-title">{WEEKLY_NOTE.title}</h2>
           </header>
           <article className="weekly-note-paper">
-            <div className="weekly-note-meta"><span>MONDAY · YOUR MONEY JOURNAL</span><span>1 MIN READ</span></div>
-            <p className="weekly-note-typed" aria-label={NOTE_TEXT} aria-live="off">{typedText}<span className="weekly-note-caret" aria-hidden="true" /></p>
-            <div className="weekly-note-signoff">A clearer relationship with money.</div>
+            <div className="weekly-note-meta"><span>{WEEKLY_NOTE.metaLeft}</span><span>{WEEKLY_NOTE.metaRight}</span></div>
+            <p className="weekly-note-typed" aria-label={WEEKLY_NOTE.body} aria-live="off">{typedText}<span className="weekly-note-caret" aria-hidden="true" /></p>
+            <div className="weekly-note-focus">
+              <span className="weekly-note-focus-label">{WEEKLY_NOTE.focusLabel}</span>
+              <p>{WEEKLY_NOTE.focusAction}</p>
+            </div>
           </article>
-          <div className="weekly-note-footer"><span>ILLUSTRATIVE NOTE</span><button className="weekly-note-dismiss" type="button" onClick={closeNote}>Close note <span aria-hidden="true">→</span></button></div>
+          <div className="weekly-note-footer"><span>{WEEKLY_NOTE.footer}</span><button className="weekly-note-dismiss" type="button" onClick={closeNote}>Close note <span aria-hidden="true">→</span></button></div>
         </section>
       </div>}
     </>

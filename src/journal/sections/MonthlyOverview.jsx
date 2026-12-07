@@ -238,9 +238,10 @@ export default function MonthlyOverview({
 
   const maxDailySpend = Math.max(...summary.daily.map((item) => item.amount), 1)
   const budgetLeft = Math.max(0, summary.budget - summary.expenseTotal)
-  const budgetUsed = summary.budget > 0
-    ? Math.min(100, (summary.expenseTotal / summary.budget) * 100)
+  const rawBudgetUsed = summary.budget > 0
+    ? (summary.expenseTotal / summary.budget) * 100
     : 0
+  const budgetUsed = Math.min(100, rawBudgetUsed)
 
   useEffect(() => {
     window.clearTimeout(alertTimeout.current)
@@ -248,7 +249,7 @@ export default function MonthlyOverview({
 
     const budgetThresholdReached = budgetAlertsEnabled
       && summary.budget > 0
-      && budgetUsed >= budgetAlertThreshold
+      && rawBudgetUsed >= budgetAlertThreshold
     if (!budgetThresholdReached) {
       setBudgetAlert('')
       return undefined
@@ -257,9 +258,13 @@ export default function MonthlyOverview({
     const periodKey = `budget-${displayMonth.getFullYear()}-${displayMonth.getMonth()}-${budgetAlertThreshold}`
     if (alertedBudgetPeriods.current.has(periodKey)) return undefined
 
+    const message = summary.expenseTotal > summary.budget
+      ? `You’ve exceeded this month’s ${formatRupees(summary.budget)} budget (${formatRupees(summary.expenseTotal)} spent).`
+      : `You’ve used ${Math.round(rawBudgetUsed)}% of this month’s budget.`
+
     alertTimeout.current = window.setTimeout(() => {
       alertedBudgetPeriods.current.add(periodKey)
-      setBudgetAlert(`You’ve used ${budgetAlertThreshold}% of this month’s budget.`)
+      setBudgetAlert(message)
       dismissTimeout.current = window.setTimeout(() => setBudgetAlert(''), 5000)
     }, 650)
 
@@ -267,7 +272,7 @@ export default function MonthlyOverview({
       window.clearTimeout(alertTimeout.current)
       window.clearTimeout(dismissTimeout.current)
     }
-  }, [budgetAlertsEnabled, budgetAlertThreshold, budgetUsed, displayMonth, summary.budget])
+  }, [budgetAlertsEnabled, budgetAlertThreshold, displayMonth, rawBudgetUsed, summary.budget, summary.expenseTotal])
 
   useEffect(() => () => {
     window.clearTimeout(alertTimeout.current)
