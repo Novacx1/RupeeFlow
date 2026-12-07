@@ -7,6 +7,8 @@ import SettingsPage from '../pages/SettingsPage.jsx'
 import ProfilePage from '../pages/ProfilePage.jsx'
 import Login from '../auth/Login.jsx'
 import Signup from '../auth/Signup.jsx'
+import ForgotPassword from '../auth/ForgotPassword.jsx'
+import ResetPassword from '../auth/ResetPassword.jsx'
 import { supabase } from '../lib/supabase.js'
 
 async function requireSession(unauthenticatedPath = '/login') {
@@ -29,6 +31,8 @@ const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
   { path: '/login', loader: redirectSignedInUser, element: <Login /> },
   { path: '/signup', element: <Signup /> },
+  { path: '/forgot-password', element: <ForgotPassword /> },
+  { path: '/reset-password', element: <ResetPassword /> },
   { path: '/journal', loader: requireSession, element: <JournalPage /> },
   { path: '/explore', loader: requireSession, element: <ExplorePage /> },
   { path: '/settings', loader: requireSession, element: <SettingsPage /> },

@@ -36,12 +36,25 @@ export default function PageHeader({ dark = false }) {
         .eq('user_email', user.email)
         .maybeSingle();
       if (profileError) console.error('Could not load profile username:', profileError);
-      const resolvedName = profile?.user_name?.trim() || authName || 'Your account';
+      const resolvedName = user.user_metadata?.username?.trim()
+        || profile?.user_name?.trim()
+        || authName
+        || 'Your account';
       cachedProfile = { userId: user.id, name: resolvedName };
       if (isMounted) setProfileName(resolvedName);
     }
     loadProfile();
     return () => { isMounted = false; };
+  }, []);
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'USER_UPDATED' || !session?.user) return;
+      const updatedName = session.user.user_metadata?.username?.trim();
+      if (!updatedName) return;
+      cachedProfile = { userId: session.user.id, name: updatedName };
+      setProfileName(updatedName);
+    });
+    return () => subscription.unsubscribe();
   }, []);
   useEffect(() => {
     if (!menuOpen) return undefined;

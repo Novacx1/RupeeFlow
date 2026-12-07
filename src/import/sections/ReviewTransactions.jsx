@@ -10,8 +10,6 @@ const defaultSummary = {
   readyToAdd: "—",
   needsAttention: "—",
 };
-
-
 function calculateIncomeExpenseTotals(transactions) {
   return transactions.reduce(
     (totals, transaction) => {

@@ -50,7 +50,13 @@ const navigate = useNavigate()
           <p className="auth-intro">Log in to continue to your journal.</p>
           <form className="auth-form">
             <label>Email address<input value={email} onChange={handleEmail} name="email" placeholder='email@gmail.com' type="email" autoComplete="email" required /></label>
-            <label>Password<input value={password} onChange={handlePassword} name="password" placeholder='Enter your password' type="password" autoComplete="current-password" required /></label>
+            <div className="auth-password-field">
+              <div className="auth-password-heading">
+                <label htmlFor="login-password">Password</label>
+              </div>
+              <input id="login-password" value={password} onChange={handlePassword} name="password" placeholder='Enter your password' type="password" autoComplete="current-password" required />
+              <Link className="auth-forgot-link" to="/forgot-password">Forgot password?</Link>
+            </div>
             <button onClick={handlelogin} type="button">Log in <span aria-hidden="true">→</span></button>
           </form>
           <p className="auth-switch">New to RupeeFlow? <Link to="/signup">Create an account</Link></p>

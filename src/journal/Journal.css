@@ -9,6 +9,8 @@
   font-family: 'DM Sans', Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
+.journal-sidebar { container-name: journal-sidebar; container-type: inline-size; }
+
 .journal-workspace {
   flex: 1;
   display: grid;
@@ -92,9 +94,9 @@
 
 .daily-average-note-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(118px, .68fr);
+  grid-template-columns: minmax(0, 1fr) minmax(145px, .78fr);
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .daily-average-copy { min-width: 0; }
@@ -102,10 +104,10 @@
 .journal-weekly-note-trigger {
   display: grid;
   min-width: 0;
-  min-height: 96px;
+  min-height: 126px;
   align-content: center;
-  gap: 7px;
-  padding: 12px;
+  gap: 10px;
+  padding: 17px;
   border: 1px solid #deddd5;
   background: #eeede7;
   color: #202921;
@@ -122,9 +124,9 @@
 }
 
 .journal-weekly-note-trigger:disabled { cursor: not-allowed; opacity: .68; }
-.journal-weekly-note-kicker { color: #77796f; font-size: 8px; font-weight: 600; letter-spacing: .12em; }
-.journal-weekly-note-trigger strong { font-family: 'DM Serif Display', Georgia, serif; font-size: 13px; font-weight: 400; line-height: 1.2; }
-.journal-weekly-note-action { display: flex; justify-content: space-between; gap: 5px; color: #315f46; font-size: 10px; }
+.journal-weekly-note-kicker { color: #77796f; font-size: 9px; font-weight: 600; letter-spacing: .12em; }
+.journal-weekly-note-trigger strong { font-family: 'DM Serif Display', Georgia, serif; font-size: 16px; font-weight: 400; line-height: 1.25; }
+.journal-weekly-note-action { display: flex; justify-content: space-between; gap: 8px; color: #315f46; font-size: 11px; }
 .journal-weekly-note-action i { font-style: normal; }
 
 .overview-totals {
@@ -460,10 +462,11 @@
   .journal-row strong { width: 66px; }
 }
 
-@media (max-width: 390px) {
-  .daily-average-note-layout { grid-template-columns: 1fr; gap: 12px; }
-  .journal-weekly-note-trigger { min-height: 76px; }
+@container journal-sidebar (max-width: 380px) {
+  .daily-average-note-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .journal-weekly-note-trigger { min-height: 126px; padding: 18px 20px; }
 }
+
 .journal-budget-alert {
   position: fixed;
   z-index: 30;
