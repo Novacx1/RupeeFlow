@@ -71,21 +71,7 @@ function getTransactionKey(transaction) {
   ]);
 }
 
-function readSavedTransactions() {
-  try {
-    const savedTransactions = JSON.parse(
-      localStorage.getItem("transactions") || "{}",
-    );
-    if (Array.isArray(savedTransactions)) return savedTransactions;
-    return Object.values(savedTransactions || {}).flatMap((fileTransactions) =>
-      Array.isArray(fileTransactions)
-        ? fileTransactions.map(({ fileId, ...transaction }) => transaction)
-        : [],
-    );
-  } catch {
-    return [];
-  }
-}
+
 
 export default function ReviewTransactions({
   transactions = {},
@@ -100,6 +86,7 @@ export default function ReviewTransactions({
   setRecentImports = () => {},
 }) {
   const categories = useUserCategories();
+  
   console.log("here we are ")
   console.log(transactions[fileId]);  
   const [all, setAll] = useState(transactions[fileId] || []);
@@ -109,9 +96,33 @@ export default function ReviewTransactions({
   const [selection, setselection] = useState("All");
   const [selectedAccount, setSelectedAccount] = useState(account === "Select account" ? "" : account);
   const [customAccount, setCustomAccount] = useState("");
-  const [journalTransactions, setJournalTransactions] = useState(
-    readSavedTransactions,
-  );
+  const [journalTransactions, setJournalTransactions] = useState([]);
+  useEffect(() => {
+    let active = true;
+    async function fetchSavedTransactions() {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error(authError?.message || "No signed-in user");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user.id);
+      if (error) {
+        console.error("Could not fetch transactions:", error.message);
+        return;
+      }
+      if (active) setJournalTransactions(data ?? []);
+    }
+    fetchSavedTransactions();
+    return () => {
+      active = false;
+    };
+  }, []);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [alreadyInJournal, setAlreadyInJournal] = useState([]);
   const allTransactions = all;
@@ -187,31 +198,54 @@ export default function ReviewTransactions({
     moneyOut: formatRupees(totals.expense),
     moneyIn: formatRupees(totals.income),
   };
-  function addimport() {
-    if (!resolvedAccount) return;
-    const fileTransactions = readyTransactions.map((transaction) => ({
-      ...transaction,
-      fileId,
-      account: resolvedAccount,
-    })); 
-    const finalizedTransactions = [
-      ...journalTransactions,
-      ...fileTransactions,
-    ];
-    console.log("the transaction finalized ")
-    console.log(finalizedTransactions)
-    localStorage.setItem("transactions", JSON.stringify(finalizedTransactions));
-    setJournalTransactions(finalizedTransactions);
-    const importEntry = {
-      id: fileId,
-      fileId,
-      filename: fileName,
-      account: resolvedAccount,
-      period,
-      filesize: fileSize,
-    };
-    setRecentImports((previous) => [...previous, importEntry]);
-    onClose?.();
+  async function addimport() {
+    const { data, error: signedinerror } = await supabase.auth.getUser();
+      if (signedinerror || !data?.user) {
+        alert("You arent signed in!");
+        return;
+      }
+      const user = data.user;
+      if (!resolvedAccount) return;
+      const rows = readyTransactions.map((transaction) => ({
+        user_id: user.id,
+        date: transaction.date,
+        description: transaction.description,
+        amount: Math.abs(Number(transaction.amount)),
+        direction: transaction.direction,
+        category: transaction.category || null,
+      }));
+    
+      const { error } = await supabase
+        .from("transactions")
+        .insert(rows);
+      if (error) {
+        console.error("Could not save transactions:", error.message);
+        return;
+      }
+      const fileTransactions = readyTransactions.map((transaction) => ({
+        ...transaction,
+        fileId,
+        account: resolvedAccount,
+      }));
+      const finalizedTransactions = [
+        ...journalTransactions,
+        ...fileTransactions,
+      ];
+      console.log("the transaction finalized ");
+      console.log(finalizedTransactions);
+      localStorage.setItem("transactions", JSON.stringify(finalizedTransactions));
+      setJournalTransactions(finalizedTransactions);
+    
+      const importEntry = {
+        id: fileId,
+        fileId,
+        filename: fileName,
+        account: resolvedAccount,
+        period,
+        filesize: fileSize,
+      };
+      setRecentImports((previous) => [...previous, importEntry]);
+      onClose?.();
   }
   const replaceInputRef = useRef(null);
   return (
@@ -333,7 +367,7 @@ export default function ReviewTransactions({
                     role="tab"
                     aria-selected={selection === "na"}
                   >
-                    Needs attention //here the iteration starts{" "}
+                    Needs attention{" "}
                     {
                       allTransactions.filter(
                         (transaction) => transaction.status === "na",

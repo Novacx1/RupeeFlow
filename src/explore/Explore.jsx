@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import PageHeader from '../components/layout/PageHeader.jsx'
+import { supabase } from '../lib/supabase.js'
 import useUserCategories from '../hooks/useUserCategories.js'
 import { readAppearancePreferences } from '../utils/appearancePreferences.js'
 import './Explore.css'
@@ -27,16 +28,6 @@ const CATEGORY_COLORS = {
   Other: '#454841',
 }
 const MONEY = (amount) => `₹${Math.round(amount).toLocaleString('en-IN')}`
-
-function readTransactions() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('transactions') || '[]')
-    if (Array.isArray(saved)) return saved
-    return Object.values(saved || {}).flatMap((items) => Array.isArray(items) ? items : [])
-  } catch {
-    return []
-  }
-}
 
 function parseTransactionDate(value) {
   const text = String(value || '').trim()
@@ -109,7 +100,7 @@ export default function Explore() {
     () => savedCategories.length ? savedCategories.map((category) => category.name).filter(Boolean) : CATEGORY_ORDER,
     [savedCategories],
   )
-  const [transactions, setTransactions] = useState(readTransactions)
+  const [transactions, setTransactions] = useState([])
   const [windowStart, setWindowStart] = useState(INITIAL_MONTH_WINDOW)
   const [selectedMonthKey, setSelectedMonthKey] = useState(INITIAL_MONTH_WINDOW + MONTH_WINDOW - 1)
   const [selectedCategory, setSelectedCategory] = useState('')
@@ -125,12 +116,38 @@ export default function Explore() {
   const selectedMonth = selectedMonthKey % 12
 
   useEffect(() => {
-    const refreshTransactions = () => setTransactions(readTransactions())
+    let active = true
+    const refreshTransactions = async () => {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
+
+      if (authError || !user) {
+        if (authError) console.error('Could not get the signed-in user:', authError.message)
+        if (active) setTransactions([])
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('date', { ascending: false })
+
+      if (error) {
+        console.error('Could not fetch Explore transactions:', error.message)
+        return
+      }
+
+      if (active) setTransactions(data ?? [])
+    }
+
+    refreshTransactions()
     window.addEventListener('transactions-updated', refreshTransactions)
-    window.addEventListener('storage', refreshTransactions)
     return () => {
+      active = false
       window.removeEventListener('transactions-updated', refreshTransactions)
-      window.removeEventListener('storage', refreshTransactions)
     }
   }, [])
 

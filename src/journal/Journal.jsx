@@ -37,7 +37,7 @@ export default function Journal() {
         setMonthlyBudget(Number(data?.user_budget) || 0)
         setAlertPreferences({
           budgetAlertsEnabled: data?.user_budget_alert_enabled ?? true,
-          alertThreshold: Number(data?.user_alert_threshold ?? 80),
+          alertThresholdasdsadasdasdsadasdas: Number(data?.user_alert_threshold ?? 80),
           weeklyNoteEnabled: data?.user_weekly_note_enabled ?? true,
         })
       }

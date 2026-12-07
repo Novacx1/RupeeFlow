@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../../lib/supabase.js'
 
 function getTransactionDirection(transaction) {
   const savedDirection = String(transaction.direction || transaction.type || '').toLowerCase()
@@ -9,20 +10,6 @@ function getTransactionDirection(transaction) {
   if (firstWord === 'received') return 'income'
   if (firstWord === 'paid') return 'expense'
   return Number(String(transaction.amount ?? 0).replace(/[₹,\s]/g, '')) < 0 ? 'expense' : 'income'
-}
-
-function readTransactions() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('transactions') || '[]')
-    if (Array.isArray(saved)) return saved
-    return Object.entries(saved || {}).flatMap(([fileId, fileTransactions]) =>
-      Array.isArray(fileTransactions)
-        ? fileTransactions.map((transaction) => ({ ...transaction, fileId: transaction.fileId || fileId }))
-        : [],
-    )
-  } catch {
-    return []
-  }
 }
 
 function parseTransactionDate(value) {
@@ -56,7 +43,7 @@ function formatTransactionAmount(transaction) {
 
 export default function MoneyTrail({ displayMonth, categories = [] }) {
   const categoryNames = useMemo(() => categories.map((category) => category.name).filter(Boolean), [categories])
-  const [transactions, setTransactions] = useState(readTransactions)
+  const [transactions, setTransactions] = useState([])
   const [transactionFilter, setTransactionFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [amount, setAmount] = useState('')
@@ -64,6 +51,36 @@ export default function MoneyTrail({ displayMonth, categories = [] }) {
   const [category, setCategory] = useState(categoryNames[0] || 'Other')
   const [date, setDate] = useState(getLocalDateValue)
   const [formMessage, setFormMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function refreshTransactions() {
+      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      if (authError || !user) {
+        if (authError) setFormMessage(authError.message)
+        if (active) setTransactions([])
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('date', { ascending: false })
+      if (error) {
+        if (active) setFormMessage(error.message || 'Could not load transactions.')
+        return
+      }
+      if (active) setTransactions(data ?? [])
+    }
+
+    refreshTransactions()
+    window.addEventListener('transactions-updated', refreshTransactions)
+    return () => {
+      active = false
+      window.removeEventListener('transactions-updated', refreshTransactions)
+    }
+  }, [])
 
   useEffect(() => {
     if (categoryNames.length && !categoryNames.includes(category)) setCategory(categoryNames[0])
@@ -87,7 +104,7 @@ export default function MoneyTrail({ displayMonth, categories = [] }) {
     return group
   }, {})
 
-  function handleAddTransaction(event) {
+  async function handleAddTransaction(event) {
     event.preventDefault()
     const parsedAmount = Number(String(amount).replace(/[₹,\s]/g, ''))
     if (!Number.isFinite(parsedAmount) || parsedAmount === 0 || !description.trim() || !date) {
@@ -96,17 +113,31 @@ export default function MoneyTrail({ displayMonth, categories = [] }) {
     }
 
     const direction = parsedAmount < 0 ? 'expense' : 'income'
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      setFormMessage(authError?.message || 'Sign in before adding a transaction.')
+      return
+    }
+
     const transaction = {
-      id: globalThis.crypto?.randomUUID?.() || `manual-${Date.now()}`,
+      user_id: user.id,
       date,
       description: description.trim(),
-      amount: parsedAmount,
+      amount: Math.abs(parsedAmount),
       direction,
       category: direction === 'income' ? 'Income' : category === 'Income' ? (categoryNames[0] || 'Other') : category,
     }
-    const updatedTransactions = [transaction, ...transactions]
-    localStorage.setItem('transactions', JSON.stringify(updatedTransactions))
-    setTransactions(updatedTransactions)
+    const { data, error } = await supabase
+      .from('transactions')
+      .insert(transaction)
+      .select('*')
+      .single()
+    if (error) {
+      setFormMessage(error.message || 'Could not add this transaction.')
+      return
+    }
+
+    setTransactions((current) => [data, ...current])
     window.dispatchEvent(new Event('transactions-updated'))
     setAmount('')
     setDescription('')
@@ -114,10 +145,24 @@ export default function MoneyTrail({ displayMonth, categories = [] }) {
     setFormMessage('')
   }
 
-  function handleDeleteTransaction(transaction) {
-    const updatedTransactions = transactions.filter((item) => item !== transaction)
-    localStorage.setItem('transactions', JSON.stringify(updatedTransactions))
-    setTransactions(updatedTransactions)
+  async function handleDeleteTransaction(transaction) {
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      setFormMessage(authError?.message || 'Sign in before deleting a transaction.')
+      return
+    }
+
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', transaction.id)
+      .eq('user_id', user.id)
+    if (error) {
+      setFormMessage(error.message || 'Could not delete this transaction.')
+      return
+    }
+
+    setTransactions((current) => current.filter((item) => item.id !== transaction.id))
     window.dispatchEvent(new Event('transactions-updated'))
   }
 

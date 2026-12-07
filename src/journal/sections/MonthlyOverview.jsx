@@ -9,7 +9,7 @@ import {
   ZAxis,
 } from 'recharts'
 import WeeklyNotePreview from './WeeklyNotePreview.jsx'
-
+import { supabase } from '../../lib/supabase.js'
 const formatRupees = (amount) => `₹${Math.round(amount).toLocaleString('en-IN')}`
 
 function getDirection(transaction) {
@@ -89,20 +89,68 @@ export default function MonthlyOverview({
   budgetAlertThreshold = 80,
   weeklyNoteEnabled = true,
 }) {
-  const [transactions, setTransactions] = useState(readTransactions)
+  const [transactions, setTransactions] = useState([])
+  useEffect(() => {
+    let active = true;
+  
+    async function fetchTransactions() {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+  
+      if (authError || !user) {
+        console.error(authError?.message || "No signed-in user");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user.id);
+      if (error) {
+        console.error("Could not fetch transactions:", error.message);
+        return;
+      }
+      if (active) setTransactions(data ?? []);
+    }
+    fetchTransactions();
+    return () => {
+      active = false;
+    };
+  }, []);
   const [budgetAlert, setBudgetAlert] = useState('')
   const alertTimeout = useRef(null)
   const dismissTimeout = useRef(null)
   const alertedBudgetPeriods = useRef(new Set())
   useEffect(() => {
-    const refreshTransactions = () => setTransactions(readTransactions())
-    window.addEventListener('transactions-updated', refreshTransactions)
-    window.addEventListener('storage', refreshTransactions)
-    return () => {
-      window.removeEventListener('transactions-updated', refreshTransactions)
-      window.removeEventListener('storage', refreshTransactions)
+    let active = true;
+    async function refreshTransactions() {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError || !user) {
+        console.error(authError?.message || "No signed-in user");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("date", { ascending: false });
+      if (error) {
+        console.error("Could not fetch transactions:", error.message);
+        return;
+      }
+      if (active) setTransactions(data ?? []);
     }
-  }, [])
+    refreshTransactions();
+    window.addEventListener("transactions-updated", refreshTransactions);
+    return () => {
+      active = false;
+      window.removeEventListener("transactions-updated", refreshTransactions);
+    };
+  }, []);
   const summary = useMemo(() => {
     const monthTransactions = transactions.filter((item) => {
       const date = parseTransactionDate(item.date)
