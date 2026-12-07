@@ -1,16 +1,71 @@
-# React + Vite
+# RupeeFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**A personal finance tracker that turns bank statements into structured, manageable transactions.**
 
-Currently, two official plugins are available:
+RupeeFlow is a web-based personal finance application designed to simplify transaction management by allowing users to import financial statements and review extracted transactions before adding them to their journal.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Statement Import:** Upload bank statements through a file picker or drag-and-drop interface.
+- **PDF Processing:** Extract transaction information from PDF statements using PDF.js.
+- **Transaction Parsing:** Identify transaction dates, descriptions, amounts, and income/expense types.
+- **Transaction Review:** Review and edit extracted transactions before importing them.
+- **Transaction Management:** Organize imported transactions in a centralized journal.
+- **Import Management:** Keep track of imported files and their associated transactions.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
 
-## Expanding the ESLint configuration
+| Technology | Purpose |
+|---|---|
+| React.js | Frontend development |
+| Vite | Development and build tooling |
+| JavaScript | Application logic |
+| Tailwind CSS | Styling |
+| PDF.js | PDF text extraction |
+| Papa Parse | CSV parsing |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## How It Works
+
+1. Upload a supported bank statement.
+2. The application extracts transaction data from the document.
+3. Extracted information is converted into structured transaction records.
+4. Review and edit the extracted transactions.
+5. Add the confirmed transactions to your journal.
+
+## Technical Highlights
+
+- Implemented page-by-page PDF text extraction using PDF.js.
+- Developed parsing logic to convert unstructured statement text into structured transaction objects.
+- Built an interactive transaction review workflow.
+- Implemented file upload and drag-and-drop functionality.
+
+## Getting Started
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Novacx1/RupeeFlow.git
+cd RupeeFlow
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+## Project Status
+
+Actively under development. Some import and transaction-management features are still being refined.
+
+---
+
+**Built by Aryan Sharma**
+
+GitHub: [@Novacx1](https://github.com/Novacx1)
