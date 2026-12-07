@@ -51,11 +51,20 @@ function getTransactionDirection(transactions) {
     : "income";
 }
 
+// change made by me
+function normalizeDate(value) {
+  const text = String(value || "").trim();
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text.toLowerCase().replace(/,/g, "");
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+}
+
 function getTransactionKey(transaction) {
-  const date = String(transaction.date || "")
-    .trim()
-    .toLowerCase()
-    .replace(/,/g, "");
+  const date = normalizeDate(transaction.date);
+// change made by me
   const description = String(transaction.description || "")
     .trim()
     .toLowerCase()
@@ -205,16 +214,18 @@ export default function ReviewTransactions({
         return;
       }
       const user = data.user;
-      if (!resolvedAccount) return;
+      // change made by me
+      if (!resolvedAccount || !readyTransactions.length) return;
+      // change made by me
       const rows = readyTransactions.map((transaction) => ({
         user_id: user.id,
         date: transaction.date,
         description: transaction.description,
         amount: Math.abs(Number(transaction.amount)),
         direction: transaction.direction,
-        category: transaction.category || null,
+        Category: transaction.category || null,
+        File_Id:fileId,
       }));
-    
       const { error } = await supabase
         .from("transactions")
         .insert(rows);
@@ -222,7 +233,7 @@ export default function ReviewTransactions({
         console.error("Could not save transactions:", error.message);
         return;
       }
-      const fileTransactions = readyTransactions.map((transaction) => ({
+        const fileTransactions = readyTransactions.map((transaction) => ({
         ...transaction,
         fileId,
         account: resolvedAccount,
@@ -243,10 +254,24 @@ export default function ReviewTransactions({
         account: resolvedAccount,
         period,
         filesize: fileSize,
-      };
+    };
+      const { error: importerror } = await supabase
+        .from("Recent_Import")
+        .insert({
+          File_Id: fileId,
+          File_Name: fileName,
+          account: resolvedAccount,
+          period,
+          filesize: String(fileSize),
+          user_id: user.id,
+        });
+      if (importerror) {
+        console.error("Could not save import:", importerror.message);
+        return;
+      }
       setRecentImports((previous) => [...previous, importEntry]);
       onClose?.();
-  }
+  } 
   const replaceInputRef = useRef(null);
   return (
     <div className="review-screen">

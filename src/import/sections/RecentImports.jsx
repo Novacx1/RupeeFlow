@@ -1,19 +1,41 @@
 import { translate } from 'pdf-lib';
 import { useEffect } from 'react';
 import { Link } from 'react-router'
-
+import { supabase } from '../../lib/supabase';
 export default function RecentImports({ recent = [], setRecentImports }) {
-  function handledelete(fileId) {
-    const savedTransactions = JSON.parse(
-       localStorage.getItem("transactions") || "[]"
+   let isMounted = false;
+  async function handledelete(fileId) {
+    isMounted = true;
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      console.error("Not signed in:", authError?.message);
+      return;
+    }
+    const { error: txError } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("File_Id", fileId);
+    if (txError) {
+      console.error("Could not delete transactions:", txError.message);
+      return;
+    }
+    const { error: importError } = await supabase
+      .from("Recent_Import")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("File_Id", fileId);
+    if (importError) {
+      console.error("Could not delete recent import:", importError.message);
+      return;
+    }
+    setRecentImports((currentImports) =>
+      currentImports.filter((item) => item.id !== fileId && item.fileId !== fileId)
     );
-   const remainingTransactions= savedTransactions.filter((transaction)=>transaction.fileId
-      !== fileId)
-    localStorage.setItem(
-      "transactions",
-      JSON.stringify(remainingTransactions)
-    );
-    setRecentImports((currentImports) => currentImports.filter((item) => item.id !== fileId));
+    isMounted = false;
   }
   return (
     <section className="connected-accounts border-t border-line pt-8" aria-labelledby="accounts-heading">
