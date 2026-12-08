@@ -4,6 +4,7 @@ import AuthArtwork from './AuthArtwork.jsx'
 import './login.css'
 import { supabase } from '../lib/supabase.js'
 import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
+import SocialAuthButtons from './SocialAuthButtons.jsx'
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -86,6 +87,7 @@ export default function Signup() {
               {isSigningUp ? 'Creating account...' : <>Create account <span aria-hidden="true">→</span></>}
             </button>
           </form>
+          <SocialAuthButtons disabled={isSigningUp} onError={setError} />
           <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
           <p className="auth-footnote">Your financial data stays yours.</p>
         </div>

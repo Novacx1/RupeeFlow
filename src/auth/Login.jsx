@@ -4,13 +4,21 @@ import AuthArtwork from './AuthArtwork.jsx'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import RupeeFlowLogo from '../components/brand/RupeeFlowLogo.jsx'
+import SocialAuthButtons from './SocialAuthButtons.jsx'
+
+function getOAuthCallbackError(location) {
+  const searchError = new URLSearchParams(location.search).get('error_description')
+  if (searchError) return searchError
+  const hashError = new URLSearchParams(location.hash.replace(/^#/, '')).get('error_description')
+  return hashError || ''
+}
 
 export default function Login() {
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [successMessage, setSuccessMessage] = useState(() => location.state?.signupMessage || '')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState(() => getOAuthCallbackError(location))
   const [loading, setLoading] = useState(false)
 
   const handleEmail = (e) => setEmail(e.target.value)
@@ -59,6 +67,13 @@ export default function Login() {
               {loading ? 'Logging in…' : <>Log in <span aria-hidden="true">→</span></>}
             </button>
           </form>
+          <SocialAuthButtons
+            disabled={loading}
+            onError={(message) => {
+              setSuccessMessage('')
+              setErrorMessage(message)
+            }}
+          />
           <p className="auth-switch">New to RupeeFlow? <Link to="/signup">Create an account</Link></p>
           <p className="auth-footnote">Your financial data stays yours.</p>
         </div>
