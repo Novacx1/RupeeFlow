@@ -37,16 +37,30 @@ export default function SocialAuthButtons({ disabled = false, onError }) {
   const location = useLocation()
   const [isConnecting, setIsConnecting] = useState(false)
   async function handleGoogleLogin() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-      },
-    });
-    if (error) {
-     onError?.(error?.message || 'Could not start Google sign-in.')
+    if (disabled || isConnecting) return;
+    onError?.('');
+    setIsConnecting(true);
+    const redirectPath = location.pathname === '/login'
+      ? `/login${location.search}`
+      : '/login';
+    const redirectTo = typeof window !== 'undefined'
+      ? `${window.location.origin}${redirectPath}`
+      : undefined;
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        onError?.(error.message);
+        setIsConnecting(false);
+      }
+    } catch (error) {
+      onError?.(error?.message || 'Could not start Google sign-in.');
+      setIsConnecting(false);
     }
   }
+
   async function handleGitHubSignIn() {
     if (disabled || isConnecting) return
     onError?.('')
