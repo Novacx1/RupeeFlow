@@ -5,6 +5,8 @@ import LandingPage from "../pages/LandingPage.jsx";
 import ExplorePage from "../pages/ExplorePage.jsx";
 import SettingsPage from "../pages/SettingsPage.jsx";
 import ProfilePage from "../pages/ProfilePage.jsx";
+import PrivacyPolicyPage from "../pages/PrivacyPolicyPage.jsx";
+import TermsOfServicePage from "../pages/TermsOfServicePage.jsx";
 import Login from "../auth/Login.jsx";
 import Signup from "../auth/Signup.jsx";
 import VerifyEmail from "../auth/VerifyEmail.jsx";
@@ -134,6 +136,8 @@ const router = createBrowserRouter([
   { path: "/", loader: redirectSignedInUser, element: <LandingPage /> },
   { path: "/login", loader: redirectSignedInUser, element: <Login /> },
   { path: "/signup", element: <Signup /> },
+  { path: "/privacy", element: <PrivacyPolicyPage /> },
+  { path: "/terms", element: <TermsOfServicePage /> },
   { path: "/verify-email", element: <VerifyEmail /> },
   { path: "/forgot-password", element: <ForgotPassword /> },
   { path: "/reset-password", element: <ResetPassword /> },
