@@ -18,6 +18,12 @@
 :root[data-theme="dark"] .auth-logo span{color:#8fbea0}
 :root[data-theme="dark"] .auth-forgot-link{color:#8fbea0}
 :root[data-theme="dark"] .auth-forgot-link:hover{color:#c2e0cd}
+:root[data-theme="dark"] .auth-highlight{color:#f1f0e9}
+:root[data-theme="dark"] .auth-inline-button{color:#8fbea0}
+:root[data-theme="dark"] .auth-inline-button:hover:not(:disabled){color:#c2e0cd}
+:root[data-theme="dark"] .auth-verify-note{border-color:#2f362d;border-left-color:#78a98d;background:#1a1e19}
+:root[data-theme="dark"] .auth-verify-note strong{color:#f1f0e9}
+:root[data-theme="dark"] .auth-verify-note p{color:#b1b3a9}
 :root[data-theme="dark"] .auth-message{color:#8fbea0}
 :root[data-theme="dark"] .auth-message-error{color:#e09b90}
 :root[data-theme="dark"] .auth-form input{border-color:#41463e;background:#111310;color:#f1f0e9;color-scheme:dark}
@@ -29,6 +35,13 @@
 .auth-form button:disabled{cursor:wait;opacity:.7;transform:none}.auth-message{margin:0;color:#315f46;font-size:13px;line-height:1.5}.auth-message-error{color:#a34e43}
 .auth-footnote{margin:20px 0 0;color:#77796f;font-size:12px}
 .auth-switch{margin:18px 0 0;color:#686b63;font-size:13px}.auth-switch a{color:#315f46;font-weight:500;text-underline-offset:3px}
+.auth-highlight{color:#202921;font-weight:600}
+.auth-inline-button{padding:0;border:0;background:transparent;color:#315f46;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.auth-inline-button:hover:not(:disabled){color:#202921}
+.auth-inline-button:disabled{opacity:.65;cursor:wait}
+.auth-verify-note{margin-bottom:18px;padding:14px 16px;border:1px solid #d8d9ce;border-left:3px solid #315f46;border-radius:6px;background:#efeee7}
+.auth-verify-note strong{display:block;margin-bottom:4px;color:#202921;font-size:13px;font-weight:600}
+.auth-verify-note p{margin:0;color:#555a51;font-size:13px;line-height:1.5}
 .auth-form label small{color:#77796f;font-size:11px;font-weight:400}
 .signup-form-wrap .auth-intro{margin-bottom:20px}.signup-form-wrap .auth-form{gap:14px}.signup-form-wrap .auth-form button{margin-top:2px}.signup-form-wrap .auth-switch{margin-top:16px}.signup-form-wrap .auth-footnote{margin-top:12px}
 .login-art{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 78% 28%,#f1f0e9 0%,#e8e7de 62%,#e1e0d7 100%)}

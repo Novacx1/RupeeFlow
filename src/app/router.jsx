@@ -7,6 +7,7 @@ import SettingsPage from "../pages/SettingsPage.jsx";
 import ProfilePage from "../pages/ProfilePage.jsx";
 import Login from "../auth/Login.jsx";
 import Signup from "../auth/Signup.jsx";
+import VerifyEmail from "../auth/VerifyEmail.jsx";
 import ForgotPassword from "../auth/ForgotPassword.jsx";
 import ResetPassword from "../auth/ResetPassword.jsx";
 import { supabase } from "../lib/supabase.js";
@@ -133,6 +134,7 @@ const router = createBrowserRouter([
   { path: "/", loader: redirectSignedInUser, element: <LandingPage /> },
   { path: "/login", loader: redirectSignedInUser, element: <Login /> },
   { path: "/signup", element: <Signup /> },
+  { path: "/verify-email", element: <VerifyEmail /> },
   { path: "/forgot-password", element: <ForgotPassword /> },
   { path: "/reset-password", element: <ResetPassword /> },
   { path: "/journal", loader: requireSession, element: <JournalPage /> },

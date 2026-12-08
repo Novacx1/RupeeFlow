@@ -17,6 +17,7 @@
 .app-header-dark .nav-link-active { color: #315f46; }
 .app-header-dark .nav-link-active::after { background: #315f46; }
 .app-header-dark .profile-avatar { background: #e8e1d4; color: #20211f; }
+.app-header-dark .app-nav { border-color: #deddd5; }
 
 .explore-main {
   width: min(100% - 48px, 1140px);

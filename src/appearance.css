@@ -55,6 +55,18 @@
   color: #b1b3a9 !important;
 }
 
+:root[data-theme="dark"] .profile-avatar,
+:root[data-theme="dark"] .app-header-dark .profile-avatar,
+:root[data-theme="dark"] .profile-menu-initial {
+  border: 1px solid rgb(120 169 141 / 28%);
+  background: #27332a !important;
+  color: #e6efe8 !important;
+}
+
+:root[data-theme="dark"] .app-header-dark .app-nav {
+  border-color: var(--hairline) !important;
+}
+
 :root[data-theme="dark"] .profile-menu,
 :root[data-theme="dark"] .settings-panel,
 :root[data-theme="dark"] .profile-panel,
@@ -191,6 +203,13 @@
 
 :root[data-theme="dark"] .site-shell :is(.summary-sub span, .chart-note span, .trail-more, .explore-note span, .import-trust, .closing p em) {
   color: #8fbea0;
+}
+
+@media (max-width: 700px) {
+  :root[data-theme="dark"] .site-shell .main-nav {
+    border-top-color: var(--hairline);
+    background: rgb(23 25 22 / 94%);
+  }
 }
 
 :root[data-theme="dark"] .site-shell :is(.hero-art, .explore-section, .closing) {

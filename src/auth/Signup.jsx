@@ -24,13 +24,18 @@ export default function Signup() {
   const handleSignUp = async (e) => {
     e.preventDefault()
     if (isSigningUp) return
+    const trimmedName = name.trim()
+    const trimmedEmail = email.trim()
     setisSigningUp(true)
     setError('')
     try {
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email,
+        email: trimmedEmail,
         password,
-        options: { data: { name } }
+        options: {
+          data: { name: trimmedName },
+          emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined,
+        }
       })
       if (signUpError) {
         setError(signUpError.message)
@@ -42,8 +47,8 @@ export default function Signup() {
       }
       const { error: insertError } = await supabase
         .from('user')
-        .insert([{ user_name: name, user_email: email }])
-      if (insertError) {
+        .insert([{ user_name: trimmedName, user_email: trimmedEmail }])
+      if (insertError && insertError.code !== '23505') {
         setError(insertError.message)
         return
       }
@@ -51,10 +56,12 @@ export default function Signup() {
         await supabase.auth.signOut()
       }
       setPassword('')
-      navigate('/login', {
+      navigate('/verify-email', {
         replace: true,
-        state: { signupMessage: 'Account created! Now you can log in.' },
+        state: { email: trimmedEmail },
       })
+    } catch (err) {
+      setError(err?.message || 'Could not create your account. Please try again.')
     } finally {
       setisSigningUp(false)
     }
@@ -62,7 +69,7 @@ export default function Signup() {
   return (
     <main className="auth-layout min-h-screen bg-paper text-ink">
       <section className="auth-form-side flex flex-col">
-        <a className="auth-logo font-semibold tracking-tight" href="/" aria-label="RupeeFlow home"><RupeeFlowLogo size={24} />rupeeflow<span>.</span></a>
+        <Link className="auth-logo font-semibold tracking-tight" to="/" aria-label="RupeeFlow home"><RupeeFlowLogo size={24} />rupeeflow<span>.</span></Link>
         <div className="auth-form-wrap signup-form-wrap">
           <p className="auth-eyebrow">A clearer relationship with money</p>
           <h1>Make room for clarity.</h1>

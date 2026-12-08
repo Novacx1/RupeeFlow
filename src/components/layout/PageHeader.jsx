@@ -87,7 +87,7 @@ export default function PageHeader({ dark = false }) {
     <header
       className={`app-header sticky top-0 z-20 border-b backdrop-blur${dark ? " app-header-dark" : " border-line bg-paper/95"}`}
     >
-      <div className="app-header-inner mx-auto flex h-18 max-w-7xl items-center justify-between px-6 lg:px-12">
+      <div className="app-header-inner mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 lg:px-12">
         <Link
           className="wordmark text-xl font-semibold tracking-tight"
           to="/"
@@ -97,7 +97,7 @@ export default function PageHeader({ dark = false }) {
           rupeeflow<span>.</span>
         </Link>
         <nav
-          className="flex items-center gap-8 text-sm"
+          className="app-nav flex items-center text-sm"
           aria-label="Main navigation"
         >
           <NavLink
@@ -140,7 +140,7 @@ export default function PageHeader({ dark = false }) {
             <span className="profile-avatar grid size-9 place-items-center rounded-full" aria-hidden="true">
               {profileInitial}
             </span>
-            <span className="hidden sm:inline">{profileName}</span>
+            <span className="hidden md:inline max-w-[160px] truncate">{profileName}</span>
             <span className={`profile-chevron${menuOpen ? " is-open" : ""}`} aria-hidden="true">⌄</span>
           </button>
           {menuOpen && (
