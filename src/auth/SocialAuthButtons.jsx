@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { supabase } from '../lib/supabase.js'
 
+/*
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -24,6 +25,7 @@ function GoogleIcon() {
     </svg>
   )
 }
+*/
 
 function GitHubIcon() {
   return (
@@ -36,6 +38,7 @@ function GitHubIcon() {
 export default function SocialAuthButtons({ disabled = false, onError }) {
   const location = useLocation()
   const [isConnecting, setIsConnecting] = useState(false)
+  /*
   async function handleGoogleLogin() {
     if (disabled || isConnecting) return;
     onError?.('');
@@ -60,6 +63,7 @@ export default function SocialAuthButtons({ disabled = false, onError }) {
       setIsConnecting(false);
     }
   }
+  */
 
   async function handleGitHubSignIn() {
     if (disabled || isConnecting) return
@@ -93,15 +97,6 @@ export default function SocialAuthButtons({ disabled = false, onError }) {
       </div>
       <div className="auth-oauth-grid">
         <button
-          onClick={handleGoogleLogin}
-          type="button"
-          className="auth-oauth-button"
-          disabled={disabled || isConnecting}
-        >
-          <GoogleIcon />
-          <span>Google</span>
-        </button>
-        <button
           type="button"
           className="auth-oauth-button"
           onClick={handleGitHubSignIn}
@@ -110,6 +105,7 @@ export default function SocialAuthButtons({ disabled = false, onError }) {
         >
           <GitHubIcon />
           <span>{isConnecting ? 'Connecting…' : 'GitHub'}</span>
+          {!isConnecting && <span className="auth-oauth-badge">Recommended</span>}
         </button>
       </div>
     </div>

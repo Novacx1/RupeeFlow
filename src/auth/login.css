@@ -28,6 +28,7 @@
 :root[data-theme="dark"] .auth-oauth-divider::before,:root[data-theme="dark"] .auth-oauth-divider::after{background:#2d312b}
 :root[data-theme="dark"] .auth-oauth-button{border-color:#41463e;background:#161915;color:#f1f0e9}
 :root[data-theme="dark"] .auth-oauth-button:hover:not(:disabled){border-color:#78a98d;background:#1e231e}
+:root[data-theme="dark"] .auth-oauth-badge{background:rgb(120 169 141 / 16%);color:#8fbea0}
 :root[data-theme="dark"] .auth-message{color:#8fbea0}
 :root[data-theme="dark"] .auth-message-error{color:#e09b90}
 :root[data-theme="dark"] .auth-form input{border-color:#41463e;background:#111310;color:#f1f0e9;color-scheme:dark}
@@ -52,10 +53,11 @@
 .signup-form-wrap .auth-oauth-section{margin-top:12px}
 .auth-oauth-divider{display:flex;align-items:center;gap:12px;margin-bottom:12px;color:#77796f;font-size:12px}
 .auth-oauth-divider::before,.auth-oauth-divider::after{height:1px;flex:1;background:#d8d9ce;content:''}
-.auth-oauth-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auth-oauth-grid{display:grid;grid-template-columns:1fr;gap:10px}
 .auth-oauth-button{display:inline-flex;width:100%;height:44px;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:1px solid #d8d9ce;border-radius:6px;background:#fbfaf6;color:#202921;font:500 13px 'DM Sans',sans-serif;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
 .auth-oauth-button:hover:not(:disabled){transform:translateY(-1px);border-color:#315f46;background:#f0efe8}
 .auth-oauth-button:disabled{cursor:wait;opacity:.68;transform:none}
+.auth-oauth-badge{padding:2px 7px;border-radius:999px;background:rgb(49 95 70 / 11%);color:#315f46;font-size:11px;font-weight:600;letter-spacing:.01em}
 .login-art{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:radial-gradient(ellipse at 78% 28%,#f1f0e9 0%,#e8e7de 62%,#e1e0d7 100%)}
 .login-art-label,.login-art-count{position:absolute;top:36px;color:#77796f;font-size:10px;letter-spacing:.15em}
 .login-art-label{left:40px}.login-art-count{right:40px}
